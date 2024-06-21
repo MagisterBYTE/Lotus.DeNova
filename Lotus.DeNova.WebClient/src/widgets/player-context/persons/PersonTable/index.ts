@@ -1,1 +1,0 @@
-export { PersonTable } from './PersonTable';
