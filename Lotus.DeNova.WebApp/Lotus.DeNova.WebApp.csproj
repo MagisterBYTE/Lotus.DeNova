@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Lotus.DeNova</RootNamespace>
@@ -22,22 +22,26 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' != 'Publish'">
-    <ProjectReference Include="..\Lotus.DeNova\Lotus.DeNova.csproj" />
-    <ProjectReference Include="..\..\Lotus.Account\Lotus.Account\Lotus.Account.csproj" />
-    <ProjectReference Include="..\..\Lotus.Account\Lotus.Account.Web\Lotus.Account.Web.csproj" />
     <ProjectReference Include="..\..\Lotus.Web\Lotus.Web.Common\Lotus.Web.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.2">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.13">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.2" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Lotus.DeNova.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Lotus.Basis\Lotus.Core\Lotus.Core.csproj" />
+    <ProjectReference Include="..\..\Lotus.Basis\Lotus.Repository\Lotus.Repository.csproj" />
+    <ProjectReference Include="..\Lotus.DeNova.Core\Lotus.DeNova.Core.csproj" />
+    <ProjectReference Include="..\Lotus.DeNova.DataLayer\Lotus.DeNova.DataLayer.csproj" />
   </ItemGroup>
 </Project>

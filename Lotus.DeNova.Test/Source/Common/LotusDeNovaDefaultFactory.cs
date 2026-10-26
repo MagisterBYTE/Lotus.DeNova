@@ -1,4 +1,3 @@
-using Lotus.Account;
 using Lotus.Core;
 
 using Microsoft.AspNetCore.Hosting;
@@ -22,17 +21,17 @@ namespace Lotus.DeNova.Test
         /// <summary>
         /// Пользователь.
         /// </summary>
-        public static readonly User DefaultUser = new()
-        {
-            Id = Guid.Parse("42863dae-924f-4385-9967-fb800f44a984"),
-            Login = "DemDaniel",
-            PasswordHash = XHashHelper.GetHash("123456"),
-            Email = "demdaniel@gmail.com",
-            Name = "Даниил",
-            Surname = "Дементьев",
-            Patronymic = "Сергеевич",
-            RoleId = XUserRoleConstants.User.Id
-        };
+        //public static readonly User DefaultUser = new()
+        //{
+        //    Id = Guid.Parse("42863dae-924f-4385-9967-fb800f44a984"),
+        //    Login = "DemDaniel",
+        //    PasswordHash = XHashHelper.GetHash("123456"),
+        //    Email = "demdaniel@gmail.com",
+        //    Name = "Даниил",
+        //    Surname = "Дементьев",
+        //    Patronymic = "Сергеевич",
+        //    RoleId = XUserRoleConstants.User.Id
+        //};
 
         private IServiceScope _scope;
         private bool _disposed;
@@ -171,7 +170,7 @@ namespace Lotus.DeNova.Test
         {
             Context.GetService<IMigrator>().Migrate();
 
-            Context.Users.Add(DefaultUser);
+            //Context.Users.Add(DefaultUser);
 
             Context.SaveChanges();
         }

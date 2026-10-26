@@ -22,13 +22,7 @@ namespace Lotus.DeNova
         {
             services.AddScoped<ILotusDataStorageDeNova, DataStorageDeNova>();
 
-            services.AddScoped<ILotusAstrologyTypeService, AstrologyTypeService>();
-            services.AddScoped<ILotusRaceTypeService, RaceTypeService>();
-            services.AddScoped<ILotusScenarioTypeService, ScenarioTypeService>();
-            services.AddScoped<ILotusParameterTypeService, ParameterTypeService>();
-            services.AddScoped<ILotusParameterAspectTypeService, ParameterAspectTypeService>();
-
-            services.AddScoped<ILotusGameService, GameService>();
+            //services.AddScoped<ILotusGameService, GameService>();
             services.AddScoped<ILotusPersonService, PersonService>();
             services.AddScoped<ILotusPersonParameterService, PersonParameterService>();
             services.AddScoped<ILotusPersonParameterAspectService, PersonParameterAspectService>();
@@ -52,16 +46,16 @@ namespace Lotus.DeNova
         public static IServiceCollection AddLotusDeNovaDatabaseServices(this IServiceCollection services, IConfiguration configuration)
         {
             // Добавление DeNovaDbContext для взаимодействия с базой данных
-            services.AddDbContext<DeNovaDbContext>(options =>
-            {
-                options.UseOpenIddict();
-                options.UseNpgsql(configuration.GetConnectionString(XDbConstants.ConnectingDenovaDb),
-                            optionsBuilder =>
-                            {
-                                optionsBuilder.MigrationsHistoryTable(XDbConstants.MigrationHistoryTableName,
-                                    XDbConstants.SchemeName);
-                            });
-            });
+            //services.AddDbContext<DeNovaDbContext>(options =>
+            //{
+            //    options.UseOpenIddict();
+            //    options.UseNpgsql(configuration.GetConnectionString(XDbConstants.ConnectingDenovaDb),
+            //                optionsBuilder =>
+            //                {
+            //                    optionsBuilder.MigrationsHistoryTable(XDbConstants.MigrationHistoryTableName,
+            //                        XDbConstants.SchemeName);
+            //                });
+            //});
 
             return services;
         }

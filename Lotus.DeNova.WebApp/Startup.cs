@@ -1,6 +1,5 @@
 using System.Reflection;
 
-using Lotus.Account;
 using Lotus.Web;
 
 namespace Lotus.DeNova
@@ -43,8 +42,8 @@ namespace Lotus.DeNova
             //
             // Сервисы контролеров и сессии
             //
-            var assembly = typeof(AuthorizeController).Assembly;
-            services.AddControllers().AddApplicationPart(assembly);
+            //var assembly = typeof(AuthorizeController).Assembly;
+            //services.AddControllers().AddApplicationPart(assembly);
             services.AddDistributedMemoryCache();
             services.AddSession();
 
@@ -52,16 +51,16 @@ namespace Lotus.DeNova
             // Сервисы базы данных
             //
             services.AddLotusCommonServices();
-            services.AddLotusAccountDatabaseServices(Configuration, XDbConstants.ConnectingDenovaDb, false);
+            //services.AddLotusAccountDatabaseServices(Configuration, XDbConstants.ConnectingDenovaDb, false);
             services.AddLotusDeNovaDatabaseServices(Configuration);
 
             //
             // Сервисы аутентификации и авторизации
             //
 
-            services.AddLotusAccountServices();
-            services.AddLotusAccountOpenIddictServices(null);
-            services.AddLotusPermissionsExtension();
+            //services.AddLotusAccountServices();
+            //services.AddLotusAccountOpenIddictServices(null);
+            //services.AddLotusPermissionsExtension();
             services.AddAuthorizationCore();
 
             //

@@ -30,7 +30,7 @@ namespace Lotus.DeNova.Test
             {
                 UserId = DeNovaDefaultFactory.DefaultUser.Id,
                 Name = "Тестовый персонажа",
-                RaceTypeId = XRaceTypeConstants.Tribe.Id
+                RaceTypeId = TRaceType.Erian,
             };
             var _testPersonResponce = await personService.CreateAsync(personCreate, CancellationToken.None);
             Assert.NotNull(_testPersonResponce.Payload);
@@ -56,7 +56,7 @@ namespace Lotus.DeNova.Test
             var gameCreate = new GameCreateRequest()
             {
                 UserId = DeNovaDefaultFactory.DefaultUser.Id,
-                ScenarioId = XScenarioTypeConstants.Sandbox.Id
+                ScenarioTypeId = TScenarioType.Sandbox
             };
 
             var gameContext = await gameService.CreateAsync(gameCreate, CancellationToken.None);
@@ -69,7 +69,7 @@ namespace Lotus.DeNova.Test
             var gameCreate2 = new GameCreateRequest()
             {
                 UserId = DeNovaDefaultFactory.DefaultUser.Id,
-                ScenarioId = XScenarioTypeConstants.Sandbox.Id
+                ScenarioTypeId = TScenarioType.Sandbox
             };
 
             // Новая игра должна быть создана и должна быть текущей
@@ -94,7 +94,7 @@ namespace Lotus.DeNova.Test
             var gameCreate = new GameCreateRequest()
             {
                 UserId = DeNovaDefaultFactory.DefaultUser.Id,
-                ScenarioId = XScenarioTypeConstants.Sandbox.Id
+                ScenarioTypeId = TScenarioType.Sandbox
             };
 
             var gameContext = await gameService.CreateAsync(gameCreate, CancellationToken.None);
