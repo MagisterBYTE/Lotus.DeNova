@@ -1,13 +1,10 @@
+using Lotus.DeNova.PlayerContext;
+using Lotus.Repository;
+
 using Microsoft.EntityFrameworkCore;
 
-namespace Lotus.DeNova
+namespace Lotus.DeNova.DataLayer
 {
-    /**
-     * \defgroup DeNovaConfiguration Подсистема конфигурации и инициализации
-     * \ingroup DeNova
-     * \brief Подсистема конфигурации и инициализации.
-     * @{
-     */
     /// <summary>
     /// Статический класс для конфигурации и инициализации базы данных.
     /// </summary>
@@ -23,38 +20,68 @@ namespace Lotus.DeNova
         public static void ConfigurationDenovaDatabase(ModelBuilder modelBuilder)
         {
             //
-            // ТЕРРИТОРИАЛЬНО-АДРЕСНОЕ ХОЗЯЙСТВО
-            //
-            AddressElement.ModelCreating(modelBuilder);
-            AddressStreet.ModelCreating(modelBuilder);
-            AddressVillage.ModelCreating(modelBuilder);
-            AddressVillageSettlement.ModelCreating(modelBuilder);
-
-            //
-            // ПЕРСОНАЖ
-            //
-            Person.ModelCreating(modelBuilder);
-            PersonParameter.ModelCreating(modelBuilder);
-            PersonParameterAspect.ModelCreating(modelBuilder);
-
-            //
             // ИГРОВОЙ КОНТЕКСТ
             //
-            Game.ModelCreating(modelBuilder);
-            GameSave.ModelCreating(modelBuilder);
+            ModelBuilderUser(modelBuilder);
+            ModelBuilderPerson(modelBuilder);
+            ModelBuilderGame(modelBuilder);
+            ModelBuilderGameSave(modelBuilder);
 
-            //
-            // ДИНАМИЧЕСКИЕ ДАННЫЕ
-            //
-            BirthdayState.ModelCreating(modelBuilder);
-            AddressState.ModelCreating(modelBuilder);
-            AvatarState.ModelCreating(modelBuilder);
-            IdentityState.ModelCreating(modelBuilder);
-            PlacementState.ModelCreating(modelBuilder);
 
             // Первоначальная инициализация через миграцию
             XDbSeed.Create(modelBuilder);
         }
+
+        /// <summary>
+        /// Конфигурирование модели для типа <see cref="User"/>.
+        /// </summary>
+        /// <param name="modelBuilder">Интерфейс для построения моделей.</param>
+        public static void ModelBuilderUser(ModelBuilder modelBuilder)
+        {
+            // Определение для таблицы
+            var model = modelBuilder.Entity<User>();
+            model.ToTable(User.TABLE_NAME, XDbConstants.SchemeName);
+            model.Property(x => x.Id).HasDefaultValueSql("gen_random_uuid()");
+            model.SetDatesPolicy();
+        }
+
+        /// <summary>
+        /// Конфигурирование модели для типа <see cref="Person"/>.
+        /// </summary>
+        /// <param name="modelBuilder">Интерфейс для построения моделей.</param>
+        public static void ModelBuilderPerson(ModelBuilder modelBuilder)
+        {
+            // Определение для таблицы
+            var model = modelBuilder.Entity<Person>();
+            model.ToTable(Person.TABLE_NAME, XDbConstants.SchemeName);
+            model.Property(x => x.Id).HasDefaultValueSql("gen_random_uuid()");
+            model.SetDatesPolicy();
+        }
+
+        /// <summary>
+        /// Конфигурирование модели для типа <see cref="Game"/>.
+        /// </summary>
+        /// <param name="modelBuilder">Интерфейс для построения моделей.</param>
+        public static void ModelBuilderGame(ModelBuilder modelBuilder)
+        {
+            // Определение для таблицы
+            var model = modelBuilder.Entity<Game>();
+            model.ToTable(Game.TABLE_NAME, XDbConstants.SchemeName);
+            model.Property(x => x.Id).HasDefaultValueSql("gen_random_uuid()");
+            model.SetDatesPolicy();
+        }
+
+        /// <summary>
+        /// Конфигурирование модели для типа <see cref="GameSave"/>.
+        /// </summary>
+        /// <param name="modelBuilder">Интерфейс для построения моделей.</param>
+        public static void ModelBuilderGameSave(ModelBuilder modelBuilder)
+        {
+            // Определение для таблицы
+            var model = modelBuilder.Entity<GameSave>();
+            model.ToTable(GameSave.TABLE_NAME, XDbConstants.SchemeName);
+            model.Property(x => x.Id).HasDefaultValueSql("gen_random_uuid()");
+            model.SetDatesPolicy();
+        }
     }
-    /**@}*/
 }

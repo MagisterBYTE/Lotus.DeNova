@@ -11,6 +11,16 @@ namespace Lotus.DeNova.Biome
         Chernozem,
 
         /// <summary>
+        /// Пойменные почвы.
+        /// </summary>
+        Alluvial,
+
+        /// <summary>
+        /// Вулканические почвы.
+        /// </summary>
+        Volcanic,
+
+        /// <summary>
         /// Серые лесные почвы.
         /// </summary>
         GrayForest,

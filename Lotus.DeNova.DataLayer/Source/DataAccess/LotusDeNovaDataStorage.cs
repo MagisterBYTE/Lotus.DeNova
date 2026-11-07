@@ -3,40 +3,8 @@ using Lotus.Repository;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace Lotus.DeNova
+namespace Lotus.DeNova.DataLayer
 {
-    /** \addtogroup DeNovaDataAccess
-	*@{*/
-    /// <summary>
-    /// Интерфейс репозитория для взаимодействия с контекстом базы данных игровой вселенной DeNova.
-    /// </summary>
-    public interface ILotusDataStorageDeNova : ILotusDataStorage
-    {
-        #region Main methods
-        /// <summary>
-        /// Сохранение всех сущностей укзанного типа поддерживающих сохранение.
-        /// </summary>
-        /// <typeparam name="TEntity">Тип сущности.</typeparam>
-        /// <param name="gameContextId">Идентификатор игры.</param>
-        /// <param name="gameSaveId">Идентификатор сохранения.</param>
-        /// <param name="token">Токен отмены.</param>
-        /// <returns>Задача.</returns>
-        Task SaveGameEntity<TEntity>(Guid gameContextId, Guid gameSaveId, CancellationToken token)
-            where TEntity : class, ILotusGameEntitySaveable, ILotusDuplicate<TEntity>;
-
-        /// <summary>
-        /// Загрузка всех сущностей укзанного типа поддерживающих сохранение.
-        /// </summary>
-        /// <typeparam name="TEntity">Тип сущности.</typeparam>
-        /// <param name="gameContextId">Идентификатор игры.</param>
-        /// <param name="gameSaveId">Идентификатор сохранения.</param>
-        /// <param name="token">Токен отмены.</param>
-        /// <returns>Задача.</returns>
-        Task LoadGameEntity<TEntity>(Guid gameContextId, Guid gameSaveId, CancellationToken token)
-           where TEntity : class, ILotusGameEntitySaveable, ILotusDuplicate<TEntity>;
-        #endregion
-    }
-
     /// <summary>
     /// Репозиторий для взаимодействия с контекстом базы данных игровой вселенной DeNova.
     /// </summary>
@@ -131,5 +99,4 @@ namespace Lotus.DeNova
         }
         #endregion
     }
-    /**@}*/
 }

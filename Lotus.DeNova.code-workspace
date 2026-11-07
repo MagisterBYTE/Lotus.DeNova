@@ -1,8 +1,46 @@
 {
 	"folders": [
-		{
-			"path": "."
-		}
+    {
+      "path": "./AI"
+    },
+    {
+      "path": "../Lotus.Basis/Lotus.Core"
+    },
+    {
+      "path": "../Lotus.Basis/Lotus.Math"
+    },
+    {
+      "path": "../Lotus.Basis/Lotus.Algorithm"
+    },
+    {
+      "path": "./Lotus.DeNova.Lore"
+    },
+    {
+      "path": "./Lotus.DeNova.Core"
+    },
+    {
+      "path": "./Lotus.DeNova.Test"
+    },
+    {
+      "path": "./Lotus.DeNova.Unity"
+    },
+    {
+      "path": "./Lotus.DeNova.DataLayer"
+    },
+    {
+      "path": "./Lotus.DeNova.WebApp"
+    },
   ],
-  "settings": {}
+  "settings": {
+    "dotrush.roslyn.projectOrSolutionFiles": [
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.sln",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Unity\\Lotus.DeNova.Unity.slnx",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Unity\\Assembly-CSharp-Editor.csproj",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Unity\\Assembly-CSharp.csproj",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Core\\Lotus.DeNova.Core.csproj",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.DataLayer\\Lotus.DeNova.DataLayer.csproj",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Test\\Lotus.DeNova.Test.csproj",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.WebApp\\Lotus.DeNova.WebApp.csproj"
+    ]
+  }
 }

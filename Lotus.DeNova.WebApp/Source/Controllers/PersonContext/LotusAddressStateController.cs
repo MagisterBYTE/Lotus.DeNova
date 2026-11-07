@@ -1,3 +1,4 @@
+using Lotus.Core;
 using Lotus.Repository;
 using Lotus.Web;
 

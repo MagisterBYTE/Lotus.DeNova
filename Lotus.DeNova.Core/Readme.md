@@ -1,2 +1,2 @@
-# Lotus.DeNova
+# Lotus.DeNova.Core
 Модуль игровой вселенной DeNova

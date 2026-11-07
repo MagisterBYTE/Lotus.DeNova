@@ -1,7 +1,5 @@
-namespace Lotus.DeNova
+namespace Lotus.DeNova.DataLayer
 {
-    /** \addtogroup DeNovaConstants
-	*@{*/
     /// <summary>
     /// Константы для базы данных модуля игровой вселенной DeNova.
     /// </summary>
@@ -22,5 +20,4 @@ namespace Lotus.DeNova
         /// </summary>
         public const string ConnectingDenovaDb = "Denova";
     }
-    /**@}*/
 }

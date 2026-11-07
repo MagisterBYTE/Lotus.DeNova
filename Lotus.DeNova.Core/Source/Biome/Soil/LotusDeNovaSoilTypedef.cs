@@ -44,6 +44,12 @@ namespace Lotus.DeNova.Biome
         public float PlowCost { get; set; }
 
         /// <summary>
+        /// Смещение влаги почвы: песок сушит участок, глина и торф его мочат.
+        /// Складывается с водополивом в диапазоне 0..100.
+        /// </summary>
+        public float MoistureBias { get; set; }
+
+        /// <summary>
         /// Класс (тир) почвы.
         /// </summary>
         public TSoilClass SoilClass { get; set; }

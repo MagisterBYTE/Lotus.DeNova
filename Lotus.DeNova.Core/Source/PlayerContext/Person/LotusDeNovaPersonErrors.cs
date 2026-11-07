@@ -1,0 +1,22 @@
+using Lotus.Core;
+
+namespace Lotus.DeNova.PlayerContext
+{
+    /// <summary>
+    /// Статический класс для определения ошибок подсистемы работы с персонажем.
+    /// </summary>
+    public static class XPersonErrors
+    {
+        #region Fields
+        /// <summary>
+        /// Персонаж не найден.
+        /// </summary>
+        public static readonly Result NotFound = new()
+        {
+            Code = 1000,
+            Message = "Персонаж не найден",
+            Succeeded = false,
+        };
+        #endregion
+    }
+}
