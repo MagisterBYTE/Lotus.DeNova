@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.12.12316.0 insiders
+VisualStudioVersion = 18.12.12316.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionItems", "SolutionItems", "{2B351CEF-B972-43A0-A5C5-901A0A23FCD4}"
 	ProjectSection(SolutionItems) = preProject
@@ -27,6 +27,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lotus.DeNova.Core", "Lotus.DeNova.Core\Lotus.DeNova.Core.csproj", "{7F11B24F-E28A-0818-3377-F816FE352CCE}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lotus.DeNova.DataLayer", "Lotus.DeNova.DataLayer\Lotus.DeNova.DataLayer.csproj", "{E298EC6F-3722-DDC0-8839-27B897F9940C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lotus.DeNova.Editor", "Lotus.DeNova.Editor\Lotus.DeNova.Editor.csproj", "{F87FFA0C-9340-4A1A-9377-62FA64574969}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lotus.Windows", "..\Lotus.Windows\Lotus.Windows\Lotus.Windows.csproj", "{106E9205-FA87-2A02-52A5-3E565B3DFE09}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -83,6 +87,18 @@ Global
 		{E298EC6F-3722-DDC0-8839-27B897F9940C}.Publish|Any CPU.Build.0 = Publish|Any CPU
 		{E298EC6F-3722-DDC0-8839-27B897F9940C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E298EC6F-3722-DDC0-8839-27B897F9940C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F87FFA0C-9340-4A1A-9377-62FA64574969}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F87FFA0C-9340-4A1A-9377-62FA64574969}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F87FFA0C-9340-4A1A-9377-62FA64574969}.Publish|Any CPU.ActiveCfg = Release|Any CPU
+		{F87FFA0C-9340-4A1A-9377-62FA64574969}.Publish|Any CPU.Build.0 = Release|Any CPU
+		{F87FFA0C-9340-4A1A-9377-62FA64574969}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F87FFA0C-9340-4A1A-9377-62FA64574969}.Release|Any CPU.Build.0 = Release|Any CPU
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09}.Publish|Any CPU.ActiveCfg = Publish|Any CPU
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09}.Publish|Any CPU.Build.0 = Publish|Any CPU
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -92,6 +108,7 @@ Global
 		{9A5AFC86-765B-4F4C-8F2A-34D98045AAE1} = {F947C4FC-87C7-4B20-AEC9-0DC9D5A410E5}
 		{A299A48E-902A-42DE-A87C-8FAB0CA1860C} = {F947C4FC-87C7-4B20-AEC9-0DC9D5A410E5}
 		{45A58D17-5D8E-4A2A-B450-BEC41FA9CD79} = {F947C4FC-87C7-4B20-AEC9-0DC9D5A410E5}
+		{106E9205-FA87-2A02-52A5-3E565B3DFE09} = {F947C4FC-87C7-4B20-AEC9-0DC9D5A410E5}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A492F9B2-54D6-4A75-AB0C-952D26A4E43A}

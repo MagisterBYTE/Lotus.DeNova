@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Data\" />
+    <Folder Include="Resources\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Embedded for assembly load; also copy next to exe as fallback. -->
+    <EmbeddedResource Include="Assets\MapStyles\*.json" />
+    <Content Include="Assets\MapStyles\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Delaunator" Version="1.0.10" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="5.1.0" />
+    <PackageReference Include="Dirkster.AvalonDock.Core" Version="5.1.0" />
+    <PackageReference Include="Fluent.Ribbon" Version="11.0.2" />
+    <PackageReference Include="NetTopologySuite" Version="2.6.0" />
+    <PackageReference Include="SkiaSharp.Views.WPF" Version="4.159.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Lotus.Basis\Lotus.Core\Lotus.Core.csproj" />
+    <ProjectReference Include="..\..\Lotus.Basis\Lotus.Math\Lotus.Math.csproj" />
+    <ProjectReference Include="..\..\Lotus.Basis\Lotus.Repository\Lotus.Repository.csproj" />
+    <ProjectReference Include="..\..\Lotus.Windows\Lotus.Windows\Lotus.Windows.csproj" />
+    <ProjectReference Include="..\Lotus.DeNova.Core\Lotus.DeNova.Core.csproj" />
+    <ProjectReference Include="..\Lotus.DeNova.DataLayer\Lotus.DeNova.DataLayer.csproj" />
+  </ItemGroup>
+
+</Project>

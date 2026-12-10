@@ -1,0 +1,306 @@
+﻿<fluent:RibbonWindow
+    x:Class="Lotus.DeNova.Editor.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ctrl="http://schemas.lotus.windows"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fluent="urn:fluent-ribbon"
+    xmlns:local="clr-namespace:Lotus.DeNova.Editor"
+    xmlns:map="clr-namespace:Lotus.DeNova.Editor.Map"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:xcad="https://github.com/Dirkster99/AvalonDock"
+    Title="MainWindow"
+    Width="1700"
+    Height="900"
+    Closing="OnMainWindow_Closing"
+    Loaded="OnMainWindow_Loaded"
+    mc:Ignorable="d">
+    <fluent:RibbonWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--  Узел обозревателя карты: чекбокс видимости + имя  -->
+        <HierarchicalDataTemplate
+            x:Key="WorldMapTreeNodeTemplate"
+            DataType="{x:Type map:WorldMapTreeNode}"
+            ItemsSource="{Binding IViewModels}">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox
+                    Width="16"
+                    Height="16"
+                    VerticalAlignment="Center"
+                    Focusable="False"
+                    IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                    ToolTip="Видимость"
+                    Visibility="{Binding SupportsVisibility, Converter={StaticResource BoolToVis}}" />
+                <TextBlock
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding Name}" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+    </fluent:RibbonWindow.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  Основная лента  -->
+        <fluent:Ribbon
+            x:Name="ribbonMain"
+            Grid.Row="0"
+            AutomaticStateManagement="False"
+            IsMinimized="False">
+
+            <!--  Панель быстрого доступа  -->
+            <fluent:Ribbon.QuickAccessItems>
+                <fluent:QuickAccessMenuItem
+                    Header="Создать"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnFileNew"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_new_32.png" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Открыть"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnFileOpen"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_open_32.png" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Сохранить"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditSave"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_save_32.png" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Скопировать"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditCopy"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Edit/Oxygen_edit_copy_32.png" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Вырезать"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditCut"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Edit/Oxygen_edit_cut_32.png" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Вставить"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditPaste"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Edit/Oxygen_edit_paste_32.png" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Отменить последние действие"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditUndo"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Edit/Oxygen_edit_undo_32.png"
+                        IsEnabled="{Binding Path=Memento.CanUndo}" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Вернуть последние действие"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditRedo"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Edit/Oxygen_edit_redo_32.png"
+                        IsEnabled="{Binding Path=Memento.CanRedo}" />
+                </fluent:QuickAccessMenuItem>
+                <fluent:QuickAccessMenuItem
+                    Header="Обновить"
+                    IsChecked="true">
+                    <fluent:Button
+                        Click="OnEditRefresh"
+                        Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/view/Oxygen_view_refresh_32.png" />
+                </fluent:QuickAccessMenuItem>
+            </fluent:Ribbon.QuickAccessItems>
+
+            <!--  Основное меню  -->
+            <fluent:Ribbon.Menu>
+                <fluent:Backstage x:Name="ribbonBackstage">
+                    <fluent:BackstageTabControl>
+
+                        <fluent:Button
+                            Click="OnEditSave"
+                            Header="Сохранить"
+                            Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_save_32.png" />
+
+                        <fluent:Button
+                            Click="OnFileSaveAs"
+                            Header="Сохранить как"
+                            Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_save_as_32.png" />
+
+                        <fluent:Button
+                            Click="OnFilePrint"
+                            Header="Печать"
+                            Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_print_32.png" />
+
+                        <fluent:Button
+                            Click="OnFileExport"
+                            Header="Экспорт"
+                            Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_export_32.png" />
+
+                        <fluent:Button
+                            Click="OnFileClose"
+                            Header="Закрыть"
+                            Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Document/Oxygen_document_close_32.png" />
+
+                        <fluent:Button
+                            Click="OnMainWindowClose"
+                            Header="Выход"
+                            Icon="pack://application:,,,/Lotus.Windows;component/Resources/Icons/Status/Oxygen_application_exit_32.png" />
+
+                    </fluent:BackstageTabControl>
+                </fluent:Backstage>
+
+            </fluent:Ribbon.Menu>
+
+            <!--  Вкладка "Создать и редактировать"  -->
+            <fluent:RibbonTabItem
+                x:Name="ribbonTabCreate"
+                Header="Создание"
+                ToolTip="Создание и редактирование элементов и фигур">
+                <fluent:RibbonGroupBox
+                    Name="ribbonTabCreateCursors"
+                    Header="Указатель">
+                    <fluent:Button
+                        Header="Указатель"
+                        SizeDefinition="Large" />
+                </fluent:RibbonGroupBox>
+            </fluent:RibbonTabItem>
+
+            <!--  Вкладка "Параметры канвы"  -->
+            <fluent:RibbonTabItem
+                x:Name="ribbonPaperCanvas"
+                Header="Параметры канвы"
+                ToolTip="Параметры канвы и дополнительные настройки" />
+        </fluent:Ribbon>
+
+        <!--  Основное рабочее пространство  -->
+        <xcad:DockingManager
+            x:Name="dockingManager"
+            Grid.Row="1"
+            VerticalAlignment="Stretch"
+            ActiveContentChanged="OnDockingManager_ActiveContentChanged"
+            AllowMixedOrientation="True">
+
+            <xcad:LayoutRoot>
+                <xcad:LayoutPanel
+                    x:Name="layoutPanelRoot"
+                    Orientation="Horizontal">
+
+                    <!--  Левая панель  -->
+                    <xcad:LayoutAnchorablePaneGroup
+                        x:Name="layoutAnchorablePaneGroupLeft"
+                        DockWidth="350"
+                        Orientation="Vertical">
+                        <xcad:LayoutAnchorablePane x:Name="layoutAnchorablePaneLeft">
+
+                            <!--  Обозреватель проекта  -->
+                            <xcad:LayoutAnchorable
+                                x:Name="layoutAnchorableSolutionExplore"
+                                Title="Обозреватель проекта"
+                                ContentId="SolutionExplore">
+                                <ctrl:LotusTreeView
+                                    x:Name="treeSolutionExplore"
+                                    IsNotifySelectedInspector="True"
+                                    IsPresentPolicyDefault="True"
+                                    ItemTemplate="{StaticResource WorldMapTreeNodeTemplate}"
+                                    MouseDoubleClick="OnSolutionExplorer_MouseDoubleClick"
+                                    SelectedItemChanged="OnSolutionExplorer_SelectedItemChanged"
+                                    SendViewPresented="True"
+                                    VirtualizingPanel.IsVirtualizing="True"
+                                    VirtualizingPanel.VirtualizationMode="Recycling" />
+                            </xcad:LayoutAnchorable>
+
+                        </xcad:LayoutAnchorablePane>
+                    </xcad:LayoutAnchorablePaneGroup>
+
+                    <!--  Рабочие пространство  -->
+                    <xcad:LayoutPanel
+                        x:Name="layoutPanelMain"
+                        Orientation="Vertical">
+
+                        <!--  Основное пространство  -->
+                        <xcad:LayoutPanel
+                            x:Name="layoutPanelDocs"
+                            Orientation="Horizontal">
+
+                            <!--  Презентаторы документов  -->
+                            <xcad:LayoutDocumentPaneGroup x:Name="layoutDocumentPaneGroup">
+                                <xcad:LayoutDocumentPane x:Name="layoutDocumentPane" />
+                            </xcad:LayoutDocumentPaneGroup>
+
+                        </xcad:LayoutPanel>
+
+                        <!--  Нижняя панель  -->
+                        <xcad:LayoutAnchorablePaneGroup
+                            x:Name="layoutAnchorablePaneGroupBottom"
+                            DockHeight="300"
+                            DockWidth="300"
+                            Orientation="Vertical">
+                            <xcad:LayoutAnchorablePane x:Name="layoutAnchorablePaneBottom">
+
+                                <!--  Консоль данных  -->
+                                <xcad:LayoutAnchorable
+                                    x:Name="layoutAnchorableLogger"
+                                    Title="Консоль данных"
+                                    ContentId="logger">
+                                    <ctrl:LotusLoggerControl x:Name="logger" />
+                                </xcad:LayoutAnchorable>
+
+                            </xcad:LayoutAnchorablePane>
+                        </xcad:LayoutAnchorablePaneGroup>
+                    </xcad:LayoutPanel>
+
+                    <!--  Правая панель  -->
+                    <xcad:LayoutAnchorablePaneGroup
+                        x:Name="layoutAnchorablePaneGroupRight"
+                        DockWidth="300">
+
+                        <xcad:LayoutAnchorablePane x:Name="layoutAnchorablePaneRight">
+
+                            <!--  Стиль карты  -->
+                            <xcad:LayoutAnchorable
+                                x:Name="layoutAnchorableMapStyle"
+                                Title="Стиль"
+                                AutoHideWidth="280"
+                                ContentId="mapStyle">
+                                <map:LotusMapStylePanel x:Name="mapStylePanel" />
+                            </xcad:LayoutAnchorable>
+
+                            <!--  Инспектор свойств  -->
+                            <xcad:LayoutAnchorable
+                                x:Name="layoutAnchorableInspectorProperties"
+                                Title="Инспектор свойств"
+                                AutoHideWidth="240"
+                                ContentId="inspectorProperties">
+                                <ctrl:LotusPropertyInspector x:Name="inspectorProperty" />
+                            </xcad:LayoutAnchorable>
+
+                        </xcad:LayoutAnchorablePane>
+                    </xcad:LayoutAnchorablePaneGroup>
+                </xcad:LayoutPanel>
+            </xcad:LayoutRoot>
+        </xcad:DockingManager>
+
+        <!--  Панель статуса  -->
+        <StatusBar
+            x:Name="statusBarMain"
+            Grid.Row="2"
+            Height="28"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch">
+            <StatusBarItem>
+                <TextBlock Text="Ready" />
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</fluent:RibbonWindow>

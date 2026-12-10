@@ -30,10 +30,16 @@
     {
       "path": "./Lotus.DeNova.WebApp"
     },
+    {
+      "path": "Lotus.DeNova.Editor"
+    },
+    {
+      "path": "../Lotus.Windows/Lotus.Windows"
+    }
   ],
   "settings": {
     "dotrush.roslyn.projectOrSolutionFiles": [
-      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.sln",
+      "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Backend.sln",
       "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Unity\\Lotus.DeNova.Unity.slnx",
       "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Unity\\Assembly-CSharp-Editor.csproj",
       "d:\\CODE\\LotusPlatform\\Lotus.DeNova\\Lotus.DeNova.Unity\\Assembly-CSharp.csproj",

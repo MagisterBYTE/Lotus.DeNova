@@ -1,0 +1,20 @@
+# Project Context: Fantasy Map Editor (Azgaar FMG Port)
+You are an expert C# / .NET / WPF graphics and GIS developer. We are building a high-performance desktop port and editor for Azgaar's Fantasy Map Generator.
+
+## Tech Stack
+- **Framework:** .NET 10 WPF (Windows)
+- **Graphics Engine:** SkiaSharp (`SkiaSharp.Views.WPF`, `SKElement`)
+- **Geometry & Spatial Indexing:** NetTopologySuite (`NetTopologySuite.Geometries`, `NetTopologySuite.Index.Strtree`)
+- **Architecture:** MVVM (`CommunityToolkit.Mvvm`)
+
+## Strict Architectural Rules
+1. **Rendering Separation:** NEVER use WPF `Canvas`, `Path`, or `Shape` elements to render map features, markers, or labels. ALL map rendering MUST happen inside `SKElement.PaintSurface` using `SKCanvas`. WPF UI is strictly for sidebars, toolbars, layer trees, and property inspectors.
+2. **Coordinate Spaces:** Always maintain a strict separation between **Screen Space** (mouse pixels) and **World Space** (map coordinates). Use a dedicated `MapViewport` class with `SKMatrix` for transformations (`ScreenToWorld`, `WorldToScreen`).
+3. **Geometry Caching:** NEVER allocate new `SKPath` or `SKPaint` objects inside the `PaintSurface` render loop. Convert NetTopologySuite `Geometry` to `SKPath` once on load/edit and cache it on the model. Reuse `SKPaint` instances.
+4. **Spatial Indexing (Performance):** All map features must be indexed in a NetTopologySuite `STRtree<MapFeature>`. Use `STRtree.Query(viewportEnvelope)` for frustum culling before rendering, and for mouse hit-testing.
+5. **Tag-Based Layer Presets:** Do NOT hardcode visibility to specific layer types. Every `MapFeature` (polygons, rivers, borders, labels, markers) has a `HashSet<string> Tags`. A `LayerPreset` controls visibility and opacity by matching these tags.
+6. **Curved Text:** Render curved labels (rivers, mountain ranges, regions) using `SKCanvas.DrawTextOnPath` backed by a cached `SKPath` generated from a NetTopologySuite `LineString`.
+
+## Code Style & Conventions
+- Keep ViewModels clean and free of `SkiaSharp` UI types where possible (use abstraction interfaces or pure data models).
+- Dispose `SKPath`, `SKPaint`, and `SKTypeface` properly when features are deleted or regenerated.
