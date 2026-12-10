@@ -1,0 +1,173 @@
+using Lotus.Core;
+
+namespace Lotus.DeNova.Map
+{
+    /// <summary>
+    /// Слой карты: совокупность объектов <see cref="MapObject"/> для организации видимости.
+    /// </summary>
+    public class MapLayer : MapLayerBase, ILotusViewModelBuilder
+    {
+        #region Fields
+        /// <summary>
+        /// Объекты слоя.
+        /// </summary>
+        private readonly List<MapObject> _objects = new();
+        #endregion
+
+        #region Properties
+        /// <summary>
+        /// Объекты слоя (порядок отображения внутри слоя).
+        /// </summary>
+        public IReadOnlyList<MapObject> Objects => _objects;
+
+        /// <summary>
+        /// Число объектов в слое.
+        /// </summary>
+        public int ObjectCount => _objects.Count;
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Создать слой.
+        /// </summary>
+        /// <param name="id">Уникальный строковый идентификатор.</param>
+        public MapLayer(string id)
+            : base(id)
+        {
+        }
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Добавить объект в слой.
+        /// </summary>
+        /// <param name="mapObject">Объект карты.</param>
+        public void Add(MapObject mapObject)
+        {
+            ArgumentNullException.ThrowIfNull(mapObject);
+            if (_objects.Contains(mapObject))
+            {
+                if (!ReferenceEquals(mapObject.Layer, this))
+                    mapObject.Layer = this;
+                return;
+            }
+
+            _objects.Add(mapObject);
+            mapObject.Layer = this;
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+        }
+
+        /// <summary>
+        /// Удалить объект из слоя.
+        /// </summary>
+        /// <param name="mapObject">Объект карты.</param>
+        /// <returns><c>true</c>, если объект был удалён.</returns>
+        public bool Remove(MapObject mapObject)
+        {
+            ArgumentNullException.ThrowIfNull(mapObject);
+            if (!_objects.Remove(mapObject))
+                return false;
+
+            if (ReferenceEquals(mapObject.Layer, this))
+                mapObject.Layer = null;
+
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+            return true;
+        }
+
+        /// <summary>
+        /// Убрать объект из списка без сброса <see cref="MapObject.Layer"/> (для переноса).
+        /// </summary>
+        /// <param name="mapObject">Объект карты.</param>
+        /// <returns><c>true</c>, если объект был в списке.</returns>
+        internal bool Detach(MapObject mapObject)
+        {
+            if (!_objects.Remove(mapObject))
+                return false;
+
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+            return true;
+        }
+
+        /// <summary>
+        /// Очистить слой.
+        /// </summary>
+        public void Clear()
+        {
+            if (_objects.Count == 0)
+                return;
+
+            for (var i = 0; i < _objects.Count; i++)
+            {
+                if (ReferenceEquals(_objects[i].Layer, this))
+                    _objects[i].Layer = null;
+            }
+
+            _objects.Clear();
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+        }
+
+        /// <summary>
+        /// Проверить наличие объекта в слое.
+        /// </summary>
+        /// <param name="mapObject">Объект карты.</param>
+        /// <returns><c>true</c>, если объект в слое.</returns>
+        public bool Contains(MapObject mapObject)
+        {
+            ArgumentNullException.ThrowIfNull(mapObject);
+            return _objects.Contains(mapObject);
+        }
+
+        /// <summary>
+        /// Назначить стиль всем объектам слоя (регистрирует стиль в <see cref="MapLayerBase.Data"/> при необходимости).
+        /// </summary>
+        /// <param name="style">Стиль карты.</param>
+        /// <returns>Число обновлённых объектов.</returns>
+        public int ApplyStyle(MapStyleBase style)
+        {
+            ArgumentNullException.ThrowIfNull(style);
+            var resolved = Data?.EnsureStyle(style) ?? style;
+            var count = 0;
+            for (var i = 0; i < _objects.Count; i++)
+            {
+                _objects[i].Style = resolved;
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Назначить стиль по идентификатору всем объектам слоя.
+        /// </summary>
+        /// <param name="styleId">Идентификатор стиля; <c>null</c>/<c>""</c> сбрасывает стиль.</param>
+        /// <returns>Число обновлённых объектов.</returns>
+        public int ApplyStyle(string? styleId)
+        {
+            var count = 0;
+            for (var i = 0; i < _objects.Count; i++)
+            {
+                _objects[i].StyleId = styleId;
+                count++;
+            }
+            return count;
+        }
+        #endregion
+
+        #region ILotusViewModelBuilder methods
+        /// <summary>
+        /// Число объектов слоя для дерева.
+        /// </summary>
+        public int GetCountChildrenNode() => _objects.Count;
+
+        /// <summary>
+        /// Объект слоя по индексу.
+        /// </summary>
+        /// <param name="index">Индекс объекта.</param>
+        public object GetChildrenNode(int index) => _objects[index];
+        #endregion
+    }
+}
