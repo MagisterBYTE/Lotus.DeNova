@@ -466,9 +466,25 @@ namespace Lotus.DeNova.Map
                 return;
 
             list.Add(entity);
+            SyncMapObjectFromEntity(entity);
             AttachMapObject(entity.MapObject, layer);
             OnPropertyChanged(listPropertyName);
             OnPropertyChanged(countPropertyName);
+        }
+
+        /// <summary>
+        /// Скопировать имя/группу сущности на объект карты (дерево показывает <see cref="MapObject"/>).
+        /// </summary>
+        private static void SyncMapObjectFromEntity(WorldMapEntity entity)
+        {
+            var mapObject = entity.MapObject;
+            if (mapObject == null)
+                return;
+
+            if (!string.IsNullOrWhiteSpace(entity.Name))
+                mapObject.Name = entity.Name;
+            if (!string.IsNullOrWhiteSpace(entity.Group))
+                mapObject.Group = entity.Group;
         }
 
         /// <summary>

@@ -84,7 +84,7 @@ namespace Lotus.DeNova.Editor.Map
             canvas.Save();
             canvas.SetMatrix(viewport.WorldToScreenMatrix);
 
-            var field = map.Fields.FirstOrDefault();
+            var field = map.Data?.Fields.FirstOrDefault();
             if (field == null || !field.Visible || _cellPaths == null || _fillColors == null)
             {
                 canvas.Restore();
@@ -122,7 +122,7 @@ namespace Lotus.DeNova.Editor.Map
 
         private void BuildCellCache(WorldMap map)
         {
-            var field = map.Fields.FirstOrDefault();
+            var field = map.Data?.Fields.FirstOrDefault();
             if (field == null || field.Voronoi.CellCount == 0)
             {
                 _cellPaths = [];
@@ -146,7 +146,7 @@ namespace Lotus.DeNova.Editor.Map
             if (_fillColors == null || _cellPaths == null)
                 return;
 
-            var field = map.Fields.FirstOrDefault();
+            var field = map.Data?.Fields.FirstOrDefault();
             if (field == null)
                 return;
 
@@ -164,17 +164,17 @@ namespace Lotus.DeNova.Editor.Map
             {
                 for (var i = 0; i < map.Biomes.Count; i++)
                 {
-                    var biome = map.Biomes[i];
-                    if (!biome.Visible)
+                    var area = map.Biomes[i].Area;
+                    if (area == null || !area.Visible)
                         continue;
 
-                    var style = biome.Style as MapStyleArea ?? biomeStyle;
-                    var opacity = EffectiveOpacity(style, biome);
-                    var color = biome.FillColor.HasValue || style != null
-                        ? ToSkia(biome.ResolveFillColor(style?.Color ?? XColors.Gray), opacity)
+                    var style = area.Style as MapStyleArea ?? biomeStyle;
+                    var opacity = EffectiveOpacity(style, area);
+                    var color = area.FillColor.HasValue || style != null
+                        ? ToSkia(area.ResolveFillColor(style?.Color ?? XColors.Gray), opacity)
                         : BiomePalette[i % BiomePalette.Length]
                             .WithAlpha((byte)Math.Clamp((int)(opacity * 255), 0, 255));
-                    PaintCells(_fillColors, voronoi, biome.CellIds, color);
+                    PaintCells(_fillColors, voronoi, area.CellIds, color);
                 }
             }
 
@@ -182,8 +182,8 @@ namespace Lotus.DeNova.Editor.Map
             {
                 for (var i = 0; i < map.Lakes.Count; i++)
                 {
-                    var lake = map.Lakes[i];
-                    if (!lake.Visible)
+                    var lake = map.Lakes[i].Area;
+                    if (lake == null || !lake.Visible)
                         continue;
 
                     var style = lake.Style as MapStyleArea ?? lakeStyle;
@@ -202,7 +202,7 @@ namespace Lotus.DeNova.Editor.Map
             var paths = new SKPath[rivers.Count];
             for (var i = 0; i < rivers.Count; i++)
             {
-                var line = rivers[i].GetPolyline();
+                var line = rivers[i].Line?.GetPolyline() ?? [];
                 var path = new SKPath();
                 if (line.Length >= 2)
                 {
@@ -215,21 +215,33 @@ namespace Lotus.DeNova.Editor.Map
             _riverPaths = paths;
         }
 
-        private void BuildAreaPathCache<T>(IReadOnlyList<T> areas, out SKPath[]? paths)
-            where T : MapAreaObject
+        private void BuildAreaPathCache(IReadOnlyList<StateObject> entities, out SKPath[]? paths) =>
+            BuildAreaPathCache(entities, static e => e.Area, out paths);
+
+        private void BuildAreaPathCache(IReadOnlyList<ProvinceObject> entities, out SKPath[]? paths) =>
+            BuildAreaPathCache(entities, static e => e.Area, out paths);
+
+        private void BuildAreaPathCache<T>(
+            IReadOnlyList<T> entities,
+            Func<T, MapAreaObject?> getArea,
+            out SKPath[]? paths)
+            where T : WorldMapEntity
         {
-            if (_cellPaths == null || _map?.Fields.FirstOrDefault() is not { } field)
+            if (_cellPaths == null || _map?.Data?.Fields.FirstOrDefault() is not { } field)
             {
                 paths = [];
                 return;
             }
 
             var voronoi = field.Voronoi;
-            var result = new SKPath[areas.Count];
-            for (var i = 0; i < areas.Count; i++)
+            var result = new SKPath[entities.Count];
+            for (var i = 0; i < entities.Count; i++)
             {
                 var combined = new SKPath();
-                var indexes = voronoi.ResolveStableIdsToIndexes(areas[i].CellIds);
+                var area = getArea(entities[i]);
+                var indexes = area != null
+                    ? voronoi.ResolveStableIdsToIndexes(area.CellIds)
+                    : [];
                 for (var c = 0; c < indexes.Length; c++)
                 {
                     var idx = indexes[c];
@@ -246,7 +258,7 @@ namespace Lotus.DeNova.Editor.Map
             var settlements = map.Settlements;
             var positions = new Vector2D[settlements.Count];
             for (var i = 0; i < settlements.Count; i++)
-                positions[i] = settlements[i].GetPosition();
+                positions[i] = settlements[i].Point?.GetPosition() ?? default;
             _settlementPositions = positions;
         }
 
@@ -271,14 +283,14 @@ namespace Lotus.DeNova.Editor.Map
             }
 
             // Lake borders (stroke) when enabled on lake style.
-            if (!map.LakesLayer.Visible || _cellPaths == null || map.Fields.FirstOrDefault() is not { } field)
+            if (!map.LakesLayer.Visible || _cellPaths == null || map.Data?.Fields.FirstOrDefault() is not { } field)
                 return;
 
             var voronoi = field.Voronoi;
             for (var i = 0; i < map.Lakes.Count; i++)
             {
-                var lake = map.Lakes[i];
-                if (!lake.Visible)
+                var lake = map.Lakes[i].Area;
+                if (lake == null || !lake.Visible)
                     continue;
                 if (lake.Style is not MapStyleArea style || !style.Border.Enabled || style.Border.Width <= 0)
                     continue;
@@ -298,16 +310,27 @@ namespace Lotus.DeNova.Editor.Map
             }
         }
 
-        private void DrawAreaOutlines<T>(SKCanvas canvas, IReadOnlyList<T> areas, SKPath[]? paths, bool antialias)
-            where T : MapAreaObject
+        private void DrawAreaOutlines(SKCanvas canvas, IReadOnlyList<StateObject> entities, SKPath[]? paths, bool antialias) =>
+            DrawAreaOutlines(canvas, entities, static e => e.Area, paths, antialias);
+
+        private void DrawAreaOutlines(SKCanvas canvas, IReadOnlyList<ProvinceObject> entities, SKPath[]? paths, bool antialias) =>
+            DrawAreaOutlines(canvas, entities, static e => e.Area, paths, antialias);
+
+        private void DrawAreaOutlines<T>(
+            SKCanvas canvas,
+            IReadOnlyList<T> entities,
+            Func<T, MapAreaObject?> getArea,
+            SKPath[]? paths,
+            bool antialias)
+            where T : WorldMapEntity
         {
             if (paths == null)
                 return;
 
-            for (var i = 0; i < paths.Length && i < areas.Count; i++)
+            for (var i = 0; i < paths.Length && i < entities.Count; i++)
             {
-                var area = areas[i];
-                if (!area.Visible || paths[i].IsEmpty)
+                var area = getArea(entities[i]);
+                if (area == null || !area.Visible || paths[i].IsEmpty)
                     continue;
 
                 var style = area.Style as MapStyleArea;
@@ -348,8 +371,8 @@ namespace Lotus.DeNova.Editor.Map
             var rivers = map.Rivers;
             for (var i = 0; i < _riverPaths.Length && i < rivers.Count; i++)
             {
-                var river = rivers[i];
-                if (!river.Visible || _riverPaths[i].IsEmpty)
+                var river = rivers[i].Line;
+                if (river == null || !river.Visible || _riverPaths[i].IsEmpty)
                     continue;
 
                 var style = river.Style as MapStyleLine;
@@ -386,8 +409,8 @@ namespace Lotus.DeNova.Editor.Map
             var settlements = map.Settlements;
             for (var i = 0; i < _settlementPositions.Length && i < settlements.Count; i++)
             {
-                var settlement = settlements[i];
-                if (!settlement.Visible)
+                var settlement = settlements[i].Point;
+                if (settlement == null || !settlement.Visible)
                     continue;
 
                 var style = settlement.Style as MapStylePoint;
@@ -479,12 +502,12 @@ namespace Lotus.DeNova.Editor.Map
             return Math.Clamp(styleOpacity * objectFactor, 0f, 1f);
         }
 
-        private static MapStyleArea? ResolveAreaStyle<T>(IReadOnlyList<T> areas)
-            where T : MapObject
+        private static MapStyleArea? ResolveAreaStyle<T>(IReadOnlyList<T> entities)
+            where T : WorldMapEntity
         {
-            for (var i = 0; i < areas.Count; i++)
+            for (var i = 0; i < entities.Count; i++)
             {
-                if (areas[i].Style is MapStyleArea area)
+                if (entities[i].MapObject?.Style is MapStyleArea area)
                     return area;
             }
             return null;
@@ -493,9 +516,13 @@ namespace Lotus.DeNova.Editor.Map
         private static TStyle? FindLayerStyle<TStyle>(WorldMap map, string idSuffix)
             where TStyle : MapStyleBase
         {
-            for (var i = 0; i < map.Styles.Count; i++)
+            var styles = map.Data?.Styles;
+            if (styles == null)
+                return null;
+
+            for (var i = 0; i < styles.Count; i++)
             {
-                if (map.Styles[i] is TStyle style &&
+                if (styles[i] is TStyle style &&
                     style.Id.EndsWith(idSuffix, StringComparison.OrdinalIgnoreCase))
                     return style;
             }

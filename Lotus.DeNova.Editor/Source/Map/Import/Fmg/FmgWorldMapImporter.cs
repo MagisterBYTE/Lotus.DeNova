@@ -90,7 +90,8 @@ namespace Lotus.DeNova.Editor.Map
             worldMap.Name = name;
 
             var mapField = new MapField(PackFieldId, packField) { Name = "Pack" };
-            worldMap.AddField(mapField);
+            worldMap.Data ??= new MapData();
+            worldMap.Data.AddField(mapField);
 
             PopulateCells(worldMap, mapField, pack);
             PopulateBiomes(worldMap, mapField, pack);
@@ -132,13 +133,15 @@ namespace Lotus.DeNova.Editor.Map
                 if (id == 0 && cellIds.Count == 0)
                     continue;
 
-                var biome = new BiomeObject(field, cellIds.ToArray())
+                var biome = new BiomeObject(
+                    $"biome:{id}",
+                    new MapAreaObject(field, cellIds.ToArray()))
                 {
                     Name = FindEntityName(pack.Biomes, id) ?? $"Biome {id}",
                     Group = id.ToString(CultureInfo.InvariantCulture)
                 };
                 if (TryParseHexColor(FindEntityColor(pack.Biomes, id), out var biomeColor))
-                    biome.FillColor = biomeColor;
+                    biome.Area!.FillColor = biomeColor;
                 worldMap.AddBiome(biome);
             }
         }
@@ -150,13 +153,15 @@ namespace Lotus.DeNova.Editor.Map
                 if (id == 0)
                     continue;
 
-                var state = new StateObject(field, cellIds.ToArray())
+                var state = new StateObject(
+                    $"state:{id}",
+                    new MapAreaObject(field, cellIds.ToArray()))
                 {
                     Name = FindEntityName(pack.States, id) ?? $"State {id}",
                     Group = id.ToString(CultureInfo.InvariantCulture)
                 };
                 if (TryParseHexColor(FindEntityColor(pack.States, id), out var stateColor))
-                    state.FillColor = stateColor;
+                    state.Area!.FillColor = stateColor;
                 worldMap.AddState(state);
             }
         }
@@ -168,7 +173,9 @@ namespace Lotus.DeNova.Editor.Map
                 if (id == 0)
                     continue;
 
-                var province = new ProvinceObject(field, cellIds.ToArray())
+                var province = new ProvinceObject(
+                    $"province:{id}",
+                    new MapAreaObject(field, cellIds.ToArray()))
                 {
                     Name = FindEntityName(pack.Provinces, id) ?? $"Province {id}"
                 };
@@ -219,7 +226,9 @@ namespace Lotus.DeNova.Editor.Map
                     continue;
 
                 var feature = features.FirstOrDefault(f => f != null && f.Id == featureId);
-                var lake = new LakeObject(field, cellIds.ToArray())
+                var lake = new LakeObject(
+                    $"lake:{featureId}",
+                    new MapAreaObject(field, cellIds.ToArray()))
                 {
                     Name = feature?.Name ?? $"Lake {featureId}"
                 };
@@ -244,7 +253,9 @@ namespace Lotus.DeNova.Editor.Map
                     anchors[i] = MapVoronoiAnchor.FromCellCenter(stableId);
                 }
 
-                var riverObject = new RiverObject(field, anchors)
+                var riverObject = new RiverObject(
+                    $"river:{river.Id}",
+                    new MapLineObject(field, anchors))
                 {
                     Name = river.Name ?? $"River {river.Id}"
                 };
@@ -283,7 +294,9 @@ namespace Lotus.DeNova.Editor.Map
                     anchor = MapVoronoiAnchor.FromCellCenter(cell.StableId);
                 }
 
-                var settlement = new SettlementObject(field, anchor)
+                var settlement = new SettlementObject(
+                    $"burg:{burg.Id}",
+                    new MapPointObject(field, anchor))
                 {
                     Name = burg.Name ?? $"Burg {burg.Id}",
                     Group = burg.Group

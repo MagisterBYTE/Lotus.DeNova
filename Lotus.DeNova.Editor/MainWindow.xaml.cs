@@ -15,6 +15,9 @@ using Lotus.DeNova.Editor.Map;
 using Lotus.DeNova.Map;
 using Lotus.Windows;
 
+using WorldMapTreeNode = Lotus.DeNova.Editor.Map.WorldMapTreeNode;
+using WorldProject = Lotus.DeNova.Editor.Map.WorldProject;
+
 namespace Lotus.DeNova.Editor
 {
     /// <summary>
@@ -325,22 +328,14 @@ namespace Lotus.DeNova.Editor
         private void SetActiveMapViewer(LotusViewerMap viewer)
         {
             _activeMapViewer = viewer;
-            BindSolutionExplorer(viewer.Map);
+            BindSolutionExplorer(viewer.Project);
             if (viewer.Map != null)
                 XWindowManager.PropertyInspector.SelectedObject = viewer.Map;
         }
 
-        private void BindSolutionExplorer(WorldMap? map)
+        private void BindSolutionExplorer(WorldProject? project)
         {
-            if (map == null)
-            {
-                treeSolutionExplore.ItemsSource = null;
-                return;
-            }
-
-            treeSolutionExplore.ItemsSource = new WorldMapTreeCollection(
-                map,
-                () => _activeMapViewer?.Invalidate());
+            treeSolutionExplore.ItemsSource = project?.Tree;
         }
         #endregion
 
