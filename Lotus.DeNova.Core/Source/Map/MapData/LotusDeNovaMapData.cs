@@ -302,6 +302,53 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Переставить корневые слои: сначала id из <paramref name="orderedIds"/> (в этом порядке),
+        /// остальные — в конец с сохранением относительного порядка. Обновляет <see cref="MapLayerBase.Order"/>.
+        /// </summary>
+        /// <param name="orderedIds">Желаемый порядок id слоёв.</param>
+        public void ReorderLayers(IReadOnlyList<string> orderedIds)
+        {
+            ArgumentNullException.ThrowIfNull(orderedIds);
+            if (_layers.Count == 0)
+                return;
+
+            var next = new List<MapLayer>(_layers.Count);
+            var used = new HashSet<MapLayer>();
+
+            for (var i = 0; i < orderedIds.Count; i++)
+            {
+                var layer = FindLayer(orderedIds[i]);
+                if (layer == null || !used.Add(layer))
+                    continue;
+                next.Add(layer);
+            }
+
+            for (var i = 0; i < _layers.Count; i++)
+            {
+                if (used.Add(_layers[i]))
+                    next.Add(_layers[i]);
+            }
+
+            _layers.Clear();
+            for (var i = 0; i < next.Count; i++)
+            {
+                next[i].Order = i * 10;
+                _layers.Add(next[i]);
+            }
+
+            RaiseLayersChanged();
+        }
+
+        /// <summary>
+        /// Найти слой или набор слоёв по id.
+        /// </summary>
+        public MapLayerBase? FindLayerBase(string id)
+        {
+            MapLayerBase? layer = FindLayer(id);
+            return layer ?? FindLayerSet(id);
+        }
+
+        /// <summary>
         /// Удалить слой.
         /// </summary>
         /// <param name="layer">Слой карты.</param>

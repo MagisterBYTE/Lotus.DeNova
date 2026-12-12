@@ -431,19 +431,32 @@ namespace Lotus.DeNova.Editor
 
             var sourceLayer = args.Source is ILotusViewModelHierarchy sourceNode ? sourceNode.Model as MapLayerBase : null;
             var targetLayer = args.Target is ILotusViewModelHierarchy targetNode ? targetNode.Model as MapLayerBase : null;
-            if (sourceLayer is not null && targetLayer != null)
-            {
-                var worldMapView = treeSolutionExplore.ItemsSource as WorldMapTreeCollection;
-                var root = worldMapView.First();
+            if (sourceLayer is null || targetLayer is null)
+                return;
 
-                // 1) Находим сущности где в коллекция они находиться
-                int sourceIndex = root.IndexOf(args.Source as WorldMapTreeNode);
-                int targetIndex = root.IndexOf(args.Target as WorldMapTreeNode);
-                if(sourceIndex != -1 && targetIndex != -1)
-                {
-                    root.Move(sourceIndex, targetIndex);
-                }
-            }
+            if (args.Source is not WorldMapTreeNode sourceVm ||
+                args.Target is not WorldMapTreeNode targetVm ||
+                sourceVm.IParent is not WorldMapTreeNode parent ||
+                !ReferenceEquals(sourceVm.IParent, targetVm.IParent))
+                return;
+
+            var sourceIndex = parent.IndexOf(sourceVm);
+            var targetIndex = parent.IndexOf(targetVm);
+            if (sourceIndex < 0 || targetIndex < 0)
+                return;
+
+            // Before → вставка на место цели; After → сразу за ней.
+            // Move(newIndex) — индекс после удаления source, поэтому при движении вниз −1.
+            var insertIndex = args.Position == LotusTreeViewDropPosition.After
+                ? targetIndex + 1
+                : targetIndex;
+            if (sourceIndex < insertIndex)
+                insertIndex--;
+
+            if (sourceIndex == insertIndex)
+                return;
+
+            parent.Move(sourceIndex, insertIndex);
         }
 
         private static string FormatTreeNode(ILotusViewModelHierarchy node) =>

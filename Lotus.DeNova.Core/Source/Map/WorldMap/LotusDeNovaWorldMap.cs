@@ -1,10 +1,11 @@
+using Lotus.Core;
+
 namespace Lotus.DeNova.Map
 {
     /// <summary>
-    /// Карта мира: <see cref="MapData"/> с типизированными списками природы/политики
-    /// и заранее созданными слоями.
+    /// Карта мира: типизированные сущности и опциональный <see cref="MapData"/> со слоями.
     /// </summary>
-    public class WorldMap : MapData
+    public class WorldMap : PropertyChangedBase, ILotusViewModelBuilder
     {
         #region Const
         /// <summary>
@@ -45,6 +46,16 @@ namespace Lotus.DeNova.Map
 
         #region Fields
         /// <summary>
+        /// Опциональный документ карты.
+        /// </summary>
+        private MapData? _data;
+
+        /// <summary>
+        /// Имя документа мира.
+        /// </summary>
+        private string? _name;
+
+        /// <summary>
         /// Биомы.
         /// </summary>
         private readonly List<BiomeObject> _biomes = new();
@@ -78,38 +89,78 @@ namespace Lotus.DeNova.Map
         /// Игровые ячейки карты мира.
         /// </summary>
         private readonly List<WorldMapCell> _cells = new();
+
+        /// <summary>
+        /// Слои по умолчанию (если в <see cref="Data"/> ещё нет слоя с тем же id).
+        /// </summary>
+        private readonly MapLayer _biomesLayer;
+        private readonly MapLayer _riversLayer;
+        private readonly MapLayer _lakesLayer;
+        private readonly MapLayer _statesLayer;
+        private readonly MapLayer _provincesLayer;
+        private readonly MapLayer _settlementsLayer;
         #endregion
 
         #region Properties
         /// <summary>
-        /// Слой биомов.
+        /// Опциональный набор данных карты (поля, слои, объекты отображения).
         /// </summary>
-        public MapLayer BiomesLayer { get; }
+        public MapData? Data
+        {
+            get => _data;
+            set
+            {
+                if (ReferenceEquals(_data, value))
+                    return;
+                _data = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// Имя документа карты мира.
+        /// </summary>
+        public string? Name
+        {
+            get => _name;
+            set
+            {
+                if (_name == value)
+                    return;
+                _name = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// Слой биомов (из <see cref="Data"/> при наличии, иначе слой по умолчанию).
+        /// </summary>
+        public MapLayer BiomesLayer => Data?.FindLayer(BiomesLayerId) ?? _biomesLayer;
 
         /// <summary>
         /// Слой рек.
         /// </summary>
-        public MapLayer RiversLayer { get; }
+        public MapLayer RiversLayer => Data?.FindLayer(RiversLayerId) ?? _riversLayer;
 
         /// <summary>
         /// Слой озёр.
         /// </summary>
-        public MapLayer LakesLayer { get; }
+        public MapLayer LakesLayer => Data?.FindLayer(LakesLayerId) ?? _lakesLayer;
 
         /// <summary>
         /// Слой государств.
         /// </summary>
-        public MapLayer StatesLayer { get; }
+        public MapLayer StatesLayer => Data?.FindLayer(StatesLayerId) ?? _statesLayer;
 
         /// <summary>
         /// Слой провинций.
         /// </summary>
-        public MapLayer ProvincesLayer { get; }
+        public MapLayer ProvincesLayer => Data?.FindLayer(ProvincesLayerId) ?? _provincesLayer;
 
         /// <summary>
         /// Слой поселений.
         /// </summary>
-        public MapLayer SettlementsLayer { get; }
+        public MapLayer SettlementsLayer => Data?.FindLayer(SettlementsLayerId) ?? _settlementsLayer;
 
         /// <summary>
         /// Биомы карты мира.
@@ -188,19 +239,21 @@ namespace Lotus.DeNova.Map
         /// </summary>
         public WorldMap()
         {
-            BiomesLayer = new MapLayer(BiomesLayerId) { Name = "Biomes", Order = 0 };
-            RiversLayer = new MapLayer(RiversLayerId) { Name = "Rivers", Order = 10 };
-            LakesLayer = new MapLayer(LakesLayerId) { Name = "Lakes", Order = 20 };
-            StatesLayer = new MapLayer(StatesLayerId) { Name = "States", Order = 30 };
-            ProvincesLayer = new MapLayer(ProvincesLayerId) { Name = "Provinces", Order = 40 };
-            SettlementsLayer = new MapLayer(SettlementsLayerId) { Name = "Settlements", Order = 50 };
+            Data = new MapData();
 
-            AddLayer(BiomesLayer);
-            AddLayer(RiversLayer);
-            AddLayer(LakesLayer);
-            AddLayer(StatesLayer);
-            AddLayer(ProvincesLayer);
-            AddLayer(SettlementsLayer);
+            _biomesLayer = new MapLayer(BiomesLayerId) { Name = "Biomes", Order = 0 };
+            _riversLayer = new MapLayer(RiversLayerId) { Name = "Rivers", Order = 10 };
+            _lakesLayer = new MapLayer(LakesLayerId) { Name = "Lakes", Order = 20 };
+            _statesLayer = new MapLayer(StatesLayerId) { Name = "States", Order = 30 };
+            _provincesLayer = new MapLayer(ProvincesLayerId) { Name = "Provinces", Order = 40 };
+            _settlementsLayer = new MapLayer(SettlementsLayerId) { Name = "Settlements", Order = 50 };
+
+            Data.AddLayer(_biomesLayer);
+            Data.AddLayer(_riversLayer);
+            Data.AddLayer(_lakesLayer);
+            Data.AddLayer(_statesLayer);
+            Data.AddLayer(_provincesLayer);
+            Data.AddLayer(_settlementsLayer);
         }
         #endregion
 
@@ -208,7 +261,6 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Текстовое представление карты мира.
         /// </summary>
-        /// <returns>Строка по <see cref="ToStringFormat"/>.</returns>
         public override string ToString() =>
             string.Format(
                 ToStringFormat,
@@ -220,138 +272,104 @@ namespace Lotus.DeNova.Map
                 _settlements.Count);
         #endregion
 
-        #region Object methods
-        /// <inheritdoc />
-        public override void AddObject(MapObject mapObject)
-        {
-            base.AddObject(mapObject);
-            RegisterTypedObject(mapObject);
-        }
-
-        /// <inheritdoc />
-        public override bool RemoveObject(MapObject mapObject)
-        {
-            ArgumentNullException.ThrowIfNull(mapObject);
-            UnregisterTypedObject(mapObject);
-            return base.RemoveObject(mapObject);
-        }
-
-        /// <inheritdoc />
-        public override void ClearObjects()
-        {
-            ClearTypedLists();
-            BiomesLayer.Clear();
-            RiversLayer.Clear();
-            LakesLayer.Clear();
-            StatesLayer.Clear();
-            ProvincesLayer.Clear();
-            SettlementsLayer.Clear();
-            base.ClearObjects();
-        }
-        #endregion
-
         #region Biome methods
         /// <summary>
-        /// Добавить биом (в реестр объектов и слой биомов).
+        /// Добавить биом (в список сущностей и, при наличии, в <see cref="Data"/> / слой).
         /// </summary>
-        /// <param name="biome">Объект биома.</param>
-        public void AddBiome(BiomeObject biome) => AddObject(biome);
+        public void AddBiome(BiomeObject biome) =>
+            AddEntity(biome, _biomes, BiomesLayer, nameof(Biomes), nameof(BiomeCount));
 
         /// <summary>
         /// Удалить биом.
         /// </summary>
-        /// <param name="biome">Объект биома.</param>
-        /// <returns><c>true</c>, если удалён.</returns>
-        public bool RemoveBiome(BiomeObject biome) => RemoveObject(biome);
+        public bool RemoveBiome(BiomeObject biome) =>
+            RemoveEntity(biome, _biomes, BiomesLayer, nameof(Biomes), nameof(BiomeCount));
         #endregion
 
         #region River methods
         /// <summary>
-        /// Добавить реку (в реестр объектов и слой рек).
+        /// Добавить реку.
         /// </summary>
-        /// <param name="river">Объект реки.</param>
-        public void AddRiver(RiverObject river) => AddObject(river);
+        public void AddRiver(RiverObject river) =>
+            AddEntity(river, _rivers, RiversLayer, nameof(Rivers), nameof(RiverCount));
 
         /// <summary>
         /// Удалить реку.
         /// </summary>
-        /// <param name="river">Объект реки.</param>
-        /// <returns><c>true</c>, если удалена.</returns>
-        public bool RemoveRiver(RiverObject river) => RemoveObject(river);
+        public bool RemoveRiver(RiverObject river) =>
+            RemoveEntity(river, _rivers, RiversLayer, nameof(Rivers), nameof(RiverCount));
         #endregion
 
         #region Lake methods
         /// <summary>
-        /// Добавить озеро (в реестр объектов и слой озёр).
+        /// Добавить озеро.
         /// </summary>
-        /// <param name="lake">Объект озера.</param>
-        public void AddLake(LakeObject lake) => AddObject(lake);
+        public void AddLake(LakeObject lake) =>
+            AddEntity(lake, _lakes, LakesLayer, nameof(Lakes), nameof(LakeCount));
 
         /// <summary>
         /// Удалить озеро.
         /// </summary>
-        /// <param name="lake">Объект озера.</param>
-        /// <returns><c>true</c>, если удалено.</returns>
-        public bool RemoveLake(LakeObject lake) => RemoveObject(lake);
+        public bool RemoveLake(LakeObject lake) =>
+            RemoveEntity(lake, _lakes, LakesLayer, nameof(Lakes), nameof(LakeCount));
         #endregion
 
         #region State methods
         /// <summary>
-        /// Добавить государство (в реестр объектов и слой государств).
+        /// Добавить государство.
         /// </summary>
-        /// <param name="state">Объект государства.</param>
-        public void AddState(StateObject state) => AddObject(state);
+        public void AddState(StateObject state) =>
+            AddEntity(state, _states, StatesLayer, nameof(States), nameof(StateCount));
 
         /// <summary>
         /// Удалить государство.
         /// </summary>
-        /// <param name="state">Объект государства.</param>
-        /// <returns><c>true</c>, если удалено.</returns>
-        public bool RemoveState(StateObject state) => RemoveObject(state);
+        public bool RemoveState(StateObject state) =>
+            RemoveEntity(state, _states, StatesLayer, nameof(States), nameof(StateCount));
         #endregion
 
         #region Province methods
         /// <summary>
-        /// Добавить провинцию (в реестр объектов и слой провинций).
+        /// Добавить провинцию.
         /// </summary>
-        /// <param name="province">Объект провинции.</param>
-        public void AddProvince(ProvinceObject province) => AddObject(province);
+        public void AddProvince(ProvinceObject province) =>
+            AddEntity(province, _provinces, ProvincesLayer, nameof(Provinces), nameof(ProvinceCount));
 
         /// <summary>
         /// Удалить провинцию.
         /// </summary>
-        /// <param name="province">Объект провинции.</param>
-        /// <returns><c>true</c>, если удалена.</returns>
-        public bool RemoveProvince(ProvinceObject province) => RemoveObject(province);
+        public bool RemoveProvince(ProvinceObject province) =>
+            RemoveEntity(province, _provinces, ProvincesLayer, nameof(Provinces), nameof(ProvinceCount));
         #endregion
 
         #region Settlement methods
         /// <summary>
-        /// Добавить поселение (в реестр объектов и слой поселений).
+        /// Добавить поселение.
         /// </summary>
-        /// <param name="settlement">Объект поселения.</param>
-        public void AddSettlement(SettlementObject settlement) => AddObject(settlement);
+        public void AddSettlement(SettlementObject settlement) =>
+            AddEntity(settlement, _settlements, SettlementsLayer, nameof(Settlements), nameof(SettlementCount));
 
         /// <summary>
         /// Удалить поселение.
         /// </summary>
-        /// <param name="settlement">Объект поселения.</param>
-        /// <returns><c>true</c>, если удалено.</returns>
-        public bool RemoveSettlement(SettlementObject settlement) => RemoveObject(settlement);
+        public bool RemoveSettlement(SettlementObject settlement) =>
+            RemoveEntity(settlement, _settlements, SettlementsLayer, nameof(Settlements), nameof(SettlementCount));
         #endregion
 
         #region Style methods
         /// <summary>
-        /// Зарегистрировать стили системного пресета (цвета, opacity, blur из FMG JSON)
-        /// и назначить их объектам по слоям.
+        /// Зарегистрировать стили системного пресета и назначить их объектам по слоям.
         /// </summary>
         /// <param name="presetId">Идентификатор пресета, например <see cref="MapStylesConstants.CleanId"/>.</param>
-        /// <returns>Число обновлённых объектов.</returns>
+        /// <returns>Число обновлённых объектов; 0, если <see cref="Data"/> отсутствует.</returns>
         public int ApplySystemPresetStyle(string presetId)
         {
+            if (Data == null)
+                return 0;
+
             var pack = MapStylesConstants.CreatePack(presetId);
             foreach (var style in pack.EnumerateStyles())
-                EnsureStyle(style);
+                Data.EnsureStyle(style);
 
             var count = 0;
             count += BiomesLayer.ApplyStyle(pack.Biomes);
@@ -364,9 +382,8 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
-        /// Назначить объектам реальные параметры стиля «Чистый» (<c>clean.json</c>).
+        /// Назначить объектам параметры стиля «Чистый».
         /// </summary>
-        /// <returns>Число обновлённых объектов.</returns>
         public int ApplyCleanStyle() =>
             ApplySystemPresetStyle(MapStylesConstants.CleanId);
         #endregion
@@ -375,7 +392,6 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Добавить игровую ячейку.
         /// </summary>
-        /// <param name="cell">Ячейка.</param>
         public void AddCell(WorldMapCell cell)
         {
             ArgumentNullException.ThrowIfNull(cell);
@@ -401,173 +417,125 @@ namespace Lotus.DeNova.Map
         }
         #endregion
 
+        #region Clear methods
+        /// <summary>
+        /// Очистить типизированные сущности и связанные объекты карты в слоях / <see cref="Data"/>.
+        /// </summary>
+        public void ClearEntities()
+        {
+            ClearEntityList(_biomes, BiomesLayer, nameof(Biomes), nameof(BiomeCount));
+            ClearEntityList(_rivers, RiversLayer, nameof(Rivers), nameof(RiverCount));
+            ClearEntityList(_lakes, LakesLayer, nameof(Lakes), nameof(LakeCount));
+            ClearEntityList(_states, StatesLayer, nameof(States), nameof(StateCount));
+            ClearEntityList(_provinces, ProvincesLayer, nameof(Provinces), nameof(ProvinceCount));
+            ClearEntityList(_settlements, SettlementsLayer, nameof(Settlements), nameof(SettlementCount));
+        }
+        #endregion
+
+        #region ILotusViewModelBuilder methods
+        /// <summary>
+        /// Дочерние узлы дерева — из <see cref="Data"/> (поля и слои).
+        /// </summary>
+        public virtual int GetCountChildrenNode() => Data?.GetCountChildrenNode() ?? 0;
+
+        /// <summary>
+        /// Дочерний узел по индексу — из <see cref="Data"/>.
+        /// </summary>
+        public virtual object GetChildrenNode(int index)
+        {
+            if (Data == null)
+                throw new InvalidOperationException("WorldMap.Data is not set.");
+            return Data.GetChildrenNode(index);
+        }
+        #endregion
+
         #region Service methods
         /// <summary>
-        /// Зарегистрировать типизированный объект в списке и слое.
+        /// Добавить сущность в список и при необходимости в <see cref="Data"/> / слой.
         /// </summary>
-        private void RegisterTypedObject(MapObject mapObject)
+        private void AddEntity<T>(
+            T entity,
+            List<T> list,
+            MapLayer layer,
+            string listPropertyName,
+            string countPropertyName)
+            where T : WorldMapEntity
         {
-            switch (mapObject)
-            {
-                case BiomeObject biome:
-                    if (_biomes.Contains(biome))
-                        return;
-                    BiomesLayer.Add(biome);
-                    _biomes.Add(biome);
-                    OnPropertyChanged(nameof(Biomes));
-                    OnPropertyChanged(nameof(BiomeCount));
-                    break;
+            ArgumentNullException.ThrowIfNull(entity);
+            if (list.Contains(entity))
+                return;
 
-                case RiverObject river:
-                    if (_rivers.Contains(river))
-                        return;
-                    RiversLayer.Add(river);
-                    _rivers.Add(river);
-                    OnPropertyChanged(nameof(Rivers));
-                    OnPropertyChanged(nameof(RiverCount));
-                    break;
-
-                case LakeObject lake:
-                    if (_lakes.Contains(lake))
-                        return;
-                    LakesLayer.Add(lake);
-                    _lakes.Add(lake);
-                    OnPropertyChanged(nameof(Lakes));
-                    OnPropertyChanged(nameof(LakeCount));
-                    break;
-
-                case StateObject state:
-                    if (_states.Contains(state))
-                        return;
-                    StatesLayer.Add(state);
-                    _states.Add(state);
-                    OnPropertyChanged(nameof(States));
-                    OnPropertyChanged(nameof(StateCount));
-                    break;
-
-                case ProvinceObject province:
-                    if (_provinces.Contains(province))
-                        return;
-                    ProvincesLayer.Add(province);
-                    _provinces.Add(province);
-                    OnPropertyChanged(nameof(Provinces));
-                    OnPropertyChanged(nameof(ProvinceCount));
-                    break;
-
-                case SettlementObject settlement:
-                    if (_settlements.Contains(settlement))
-                        return;
-                    SettlementsLayer.Add(settlement);
-                    _settlements.Add(settlement);
-                    OnPropertyChanged(nameof(Settlements));
-                    OnPropertyChanged(nameof(SettlementCount));
-                    break;
-            }
+            list.Add(entity);
+            AttachMapObject(entity.MapObject, layer);
+            OnPropertyChanged(listPropertyName);
+            OnPropertyChanged(countPropertyName);
         }
 
         /// <summary>
-        /// Снять типизированный объект со списка и слоя.
+        /// Удалить сущность из списка и снять геометрию с <see cref="Data"/> / слоя.
         /// </summary>
-        private void UnregisterTypedObject(MapObject mapObject)
+        private bool RemoveEntity<T>(
+            T entity,
+            List<T> list,
+            MapLayer layer,
+            string listPropertyName,
+            string countPropertyName)
+            where T : WorldMapEntity
         {
-            switch (mapObject)
-            {
-                case BiomeObject biome:
-                    if (!_biomes.Remove(biome))
-                        return;
-                    BiomesLayer.Remove(biome);
-                    OnPropertyChanged(nameof(Biomes));
-                    OnPropertyChanged(nameof(BiomeCount));
-                    break;
+            ArgumentNullException.ThrowIfNull(entity);
+            if (!list.Remove(entity))
+                return false;
 
-                case RiverObject river:
-                    if (!_rivers.Remove(river))
-                        return;
-                    RiversLayer.Remove(river);
-                    OnPropertyChanged(nameof(Rivers));
-                    OnPropertyChanged(nameof(RiverCount));
-                    break;
-
-                case LakeObject lake:
-                    if (!_lakes.Remove(lake))
-                        return;
-                    LakesLayer.Remove(lake);
-                    OnPropertyChanged(nameof(Lakes));
-                    OnPropertyChanged(nameof(LakeCount));
-                    break;
-
-                case StateObject state:
-                    if (!_states.Remove(state))
-                        return;
-                    StatesLayer.Remove(state);
-                    OnPropertyChanged(nameof(States));
-                    OnPropertyChanged(nameof(StateCount));
-                    break;
-
-                case ProvinceObject province:
-                    if (!_provinces.Remove(province))
-                        return;
-                    ProvincesLayer.Remove(province);
-                    OnPropertyChanged(nameof(Provinces));
-                    OnPropertyChanged(nameof(ProvinceCount));
-                    break;
-
-                case SettlementObject settlement:
-                    if (!_settlements.Remove(settlement))
-                        return;
-                    SettlementsLayer.Remove(settlement);
-                    OnPropertyChanged(nameof(Settlements));
-                    OnPropertyChanged(nameof(SettlementCount));
-                    break;
-            }
+            DetachMapObject(entity.MapObject, layer);
+            OnPropertyChanged(listPropertyName);
+            OnPropertyChanged(countPropertyName);
+            return true;
         }
 
         /// <summary>
-        /// Очистить все типизированные списки.
+        /// Очистить список сущностей и связанные объекты карты.
         /// </summary>
-        private void ClearTypedLists()
+        private void ClearEntityList<T>(
+            List<T> list,
+            MapLayer layer,
+            string listPropertyName,
+            string countPropertyName)
+            where T : WorldMapEntity
         {
-            if (_biomes.Count > 0)
-            {
-                _biomes.Clear();
-                OnPropertyChanged(nameof(Biomes));
-                OnPropertyChanged(nameof(BiomeCount));
-            }
+            if (list.Count == 0)
+                return;
 
-            if (_rivers.Count > 0)
-            {
-                _rivers.Clear();
-                OnPropertyChanged(nameof(Rivers));
-                OnPropertyChanged(nameof(RiverCount));
-            }
+            for (var i = 0; i < list.Count; i++)
+                DetachMapObject(list[i].MapObject, layer);
 
-            if (_lakes.Count > 0)
-            {
-                _lakes.Clear();
-                OnPropertyChanged(nameof(Lakes));
-                OnPropertyChanged(nameof(LakeCount));
-            }
+            list.Clear();
+            layer.Clear();
+            OnPropertyChanged(listPropertyName);
+            OnPropertyChanged(countPropertyName);
+        }
 
-            if (_states.Count > 0)
-            {
-                _states.Clear();
-                OnPropertyChanged(nameof(States));
-                OnPropertyChanged(nameof(StateCount));
-            }
+        /// <summary>
+        /// Зарегистрировать объект карты в <see cref="Data"/> и слое.
+        /// </summary>
+        private void AttachMapObject(MapObject? mapObject, MapLayer layer)
+        {
+            if (mapObject == null)
+                return;
 
-            if (_provinces.Count > 0)
-            {
-                _provinces.Clear();
-                OnPropertyChanged(nameof(Provinces));
-                OnPropertyChanged(nameof(ProvinceCount));
-            }
+            Data?.AddObject(mapObject);
+            layer.Add(mapObject);
+        }
 
-            if (_settlements.Count > 0)
-            {
-                _settlements.Clear();
-                OnPropertyChanged(nameof(Settlements));
-                OnPropertyChanged(nameof(SettlementCount));
-            }
+        /// <summary>
+        /// Снять объект карты со слоя и из <see cref="Data"/>.
+        /// </summary>
+        private void DetachMapObject(MapObject? mapObject, MapLayer layer)
+        {
+            if (mapObject == null)
+                return;
+
+            layer.Remove(mapObject);
+            Data?.RemoveObject(mapObject);
         }
         #endregion
     }
