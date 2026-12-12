@@ -1,4 +1,7 @@
+using System.ComponentModel;
+
 using Lotus.Core;
+using Lotus.Core.Inspector;
 
 namespace Lotus.DeNova.Map
 {
@@ -18,11 +21,13 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Объекты слоя (порядок отображения внутри слоя).
         /// </summary>
+        [Browsable(false)]
         public IReadOnlyList<MapObject> Objects => _objects;
 
         /// <summary>
         /// Число объектов в слое.
         /// </summary>
+        [Browsable(false)]
         public int ObjectCount => _objects.Count;
         #endregion
 
@@ -81,6 +86,32 @@ namespace Lotus.DeNova.Map
 
             _objects.Insert(index, mapObject);
             mapObject.Layer = this;
+            for (var i = 0; i < _objects.Count; i++)
+                _objects[i].Order = i * 10;
+
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+        }
+
+        /// <summary>
+        /// Переставить объект внутри слоя.
+        /// </summary>
+        /// <param name="oldIndex">Текущий индекс.</param>
+        /// <param name="newIndex">Новый индекс (после удаления на старом месте).</param>
+        public void Move(int oldIndex, int newIndex)
+        {
+            if (oldIndex < 0 || oldIndex >= _objects.Count)
+                return;
+            if (newIndex < 0)
+                newIndex = 0;
+            if (newIndex >= _objects.Count)
+                newIndex = _objects.Count - 1;
+            if (oldIndex == newIndex)
+                return;
+
+            var item = _objects[oldIndex];
+            _objects.RemoveAt(oldIndex);
+            _objects.Insert(newIndex, item);
             for (var i = 0; i < _objects.Count; i++)
                 _objects[i].Order = i * 10;
 
@@ -197,6 +228,22 @@ namespace Lotus.DeNova.Map
         /// Объект слоя по индексу (как в <see cref="Objects"/>).
         /// </summary>
         public object GetChildrenNode(int index) => _objects[index];
+        #endregion
+
+        #region ILotusSupportEditInspector
+        /// <inheritdoc />
+        public override string InspectorTypeName => "Слой";
+
+        /// <inheritdoc />
+        public override CPropertyDesc[] GetPropertiesDesc()
+        {
+            var list = new List<CPropertyDesc>(base.GetPropertiesDesc())
+            {
+                CPropertyDesc.OverrideHide<MapLayer>(nameof(ObjectCount)),
+                CPropertyDesc.OverrideHide<MapLayer>(nameof(Objects))
+            };
+            return list.ToArray();
+        }
         #endregion
     }
 }

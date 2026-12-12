@@ -405,7 +405,13 @@ namespace Lotus.DeNova.Editor
             if (args.Target == null || args.Position == null)
                 return;
 
-            var where = args.Position == LotusTreeViewDropPosition.Before ? "перед" : "после";
+            var where = args.Position switch
+            {
+                LotusTreeViewDropPosition.Before => "перед",
+                LotusTreeViewDropPosition.After => "после",
+                LotusTreeViewDropPosition.Into => "в",
+                _ => "?"
+            };
             XLogger.LogInfo(
                 $"DnD Drag: «{FormatTreeNode(args.Source)}» → {where} «{FormatTreeNode(args.Target)}»");
         }
@@ -442,21 +448,22 @@ namespace Lotus.DeNova.Editor
                 _ => TWorldMapTreeDropPosition.After
             };
 
-            switch (sourceVm.Model)
+            // Перестройку дерева нельзя делать синхронно внутри Drop —
+            // WPF ещё держит drag source TreeViewItem.
+            var sourceModel = sourceVm.Model;
+            var targetModel = targetVm.Model;
+            Dispatcher.BeginInvoke(() =>
             {
-                case MapLayer layer:
-                    sourceVm.MoveLayer(layer, targetVm.Model, position);
-                    break;
-                case MapLayerSet layerSet:
-                    sourceVm.MoveLayerSet(layerSet, targetVm.Model, position);
-                    break;
-                case MapListObject listObject:
-                    sourceVm.MoveListObject(listObject, targetVm.Model, position);
-                    break;
-                case MapObject mapObject:
-                    sourceVm.MoveObject(mapObject, targetVm.Model, position);
-                    break;
-            }
+                var ok = sourceModel switch
+                {
+                    MapLayer layer => sourceVm.MoveLayer(layer, targetModel, position),
+                    MapLayerSet layerSet => sourceVm.MoveLayerSet(layerSet, targetModel, position),
+                    MapListObject listObject => sourceVm.MoveListObject(listObject, targetModel, position),
+                    MapObject mapObject => sourceVm.MoveObject(mapObject, targetModel, position),
+                    _ => false
+                };
+                XLogger.LogInfo($"DnD Apply: {(ok ? "ok" : "skip")} ({FormatModelType(args.Source)})");
+            });
         }
 
         private static string FormatTreeNode(ILotusViewModelHierarchy node) =>

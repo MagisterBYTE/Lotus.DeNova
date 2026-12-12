@@ -1,4 +1,7 @@
+using System.ComponentModel;
+
 using Lotus.Core;
+using Lotus.Core.Inspector;
 
 namespace Lotus.DeNova.Map
 {
@@ -18,11 +21,13 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Дочерние узлы набора (порядок отображения).
         /// </summary>
+        [Browsable(false)]
         public IReadOnlyList<MapLayerBase> Items => _items;
 
         /// <summary>
         /// Число дочерних узлов.
         /// </summary>
+        [Browsable(false)]
         public int ItemCount => _items.Count;
         #endregion
 
@@ -264,6 +269,22 @@ namespace Lotus.DeNova.Map
         /// Дочерний узел по индексу (как в <see cref="Items"/>).
         /// </summary>
         public object GetChildrenNode(int index) => _items[index];
+        #endregion
+
+        #region ILotusSupportEditInspector
+        /// <inheritdoc />
+        public override string InspectorTypeName => "Группа слоёв";
+
+        /// <inheritdoc />
+        public override CPropertyDesc[] GetPropertiesDesc()
+        {
+            var list = new List<CPropertyDesc>(base.GetPropertiesDesc())
+            {
+                CPropertyDesc.OverrideHide<MapLayerSet>(nameof(ItemCount)),
+                CPropertyDesc.OverrideHide<MapLayerSet>(nameof(Items))
+            };
+            return list.ToArray();
+        }
         #endregion
     }
 }

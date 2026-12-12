@@ -445,6 +445,70 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Переставить наборы слоёв: сначала id из <paramref name="orderedIds"/> (в этом порядке),
+        /// остальные — в конец с сохранением относительного порядка. Обновляет <see cref="MapLayerBase.Order"/>
+        /// и порядок <see cref="RootLayerSetIds"/> для корневых наборов.
+        /// </summary>
+        /// <param name="orderedIds">Желаемый порядок id наборов.</param>
+        public void ReorderLayerSets(IReadOnlyList<string> orderedIds)
+        {
+            ArgumentNullException.ThrowIfNull(orderedIds);
+            if (_layerSets.Count == 0)
+                return;
+
+            var next = new List<MapLayerSet>(_layerSets.Count);
+            var used = new HashSet<MapLayerSet>();
+
+            for (var i = 0; i < orderedIds.Count; i++)
+            {
+                var layerSet = FindLayerSet(orderedIds[i]);
+                if (layerSet == null || !used.Add(layerSet))
+                    continue;
+                next.Add(layerSet);
+            }
+
+            for (var i = 0; i < _layerSets.Count; i++)
+            {
+                if (used.Add(_layerSets[i]))
+                    next.Add(_layerSets[i]);
+            }
+
+            _layerSets.Clear();
+            for (var i = 0; i < next.Count; i++)
+            {
+                next[i].Order = i * 10;
+                _layerSets.Add(next[i]);
+            }
+
+            // Порядок RootLayerSetIds — как у корневых наборов после перестановки.
+            if (_rootLayerSetIds.Count > 0)
+            {
+                var rootNext = new List<string>(_rootLayerSetIds.Count);
+                var rootUsed = new HashSet<string>(StringComparer.Ordinal);
+                for (var i = 0; i < orderedIds.Count; i++)
+                {
+                    var id = orderedIds[i];
+                    if (!_rootLayerSetIds.Contains(id) || !rootUsed.Add(id))
+                        continue;
+                    rootNext.Add(id);
+                }
+
+                for (var i = 0; i < _rootLayerSetIds.Count; i++)
+                {
+                    var id = _rootLayerSetIds[i];
+                    if (rootUsed.Add(id))
+                        rootNext.Add(id);
+                }
+
+                _rootLayerSetIds.Clear();
+                _rootLayerSetIds.AddRange(rootNext);
+                OnPropertyChanged(nameof(RootLayerSetIds));
+            }
+
+            RaiseLayerSetsChanged();
+        }
+
+        /// <summary>
         /// Удалить набор слоёв.
         /// </summary>
         /// <param name="layerSet">Набор слоёв.</param>

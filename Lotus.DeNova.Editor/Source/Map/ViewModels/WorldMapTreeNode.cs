@@ -178,6 +178,12 @@ namespace Lotus.DeNova.Editor.Map
 
 		private void RebuildChildren(ILotusViewModelHierarchy node)
 		{
+			if (node is CoreWorldMapTreeNode coreNode)
+			{
+				RebuildChildrenPreservingExpansion(coreNode);
+				return;
+			}
+
 			if (node.IOwner is not ILotusCollectionViewModelHierarchy owner)
 				return;
 

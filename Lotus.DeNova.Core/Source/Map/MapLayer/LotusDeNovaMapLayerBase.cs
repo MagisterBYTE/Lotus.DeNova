@@ -1,11 +1,14 @@
+using System.ComponentModel;
+
 using Lotus.Core;
+using Lotus.Core.Inspector;
 
 namespace Lotus.DeNova.Map
 {
     /// <summary>
     /// Базовый узел организации отображения карты: слой или набор слоёв.
     /// </summary>
-    public abstract class MapLayerBase : PropertyChangedBase, ILotusIdentifierId<string>
+    public abstract class MapLayerBase : PropertyChangedBase, ILotusIdentifierId<string>, ILotusSupportEditInspector
     {
         #region Const
         /// <summary>
@@ -80,6 +83,10 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Уникальный строковый идентификатор.
         /// </summary>
+        [DisplayName("Id")]
+        [Category("Основные")]
+        [LotusCategoryOrder(0)]
+        [LotusPropertyOrder(0)]
         public string Id
         {
             get => _id;
@@ -96,6 +103,7 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Владеющий <see cref="MapData"/>.
         /// </summary>
+        [Browsable(false)]
         public MapData? Data
         {
             get => _data;
@@ -113,6 +121,9 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Необязательное имя.
         /// </summary>
+        [DisplayName("Имя")]
+        [Category("Основные")]
+        [LotusPropertyOrder(1)]
         public string? Name
         {
             get => _name;
@@ -128,6 +139,9 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Необязательная группа.
         /// </summary>
+        [DisplayName("Группа")]
+        [Category("Основные")]
+        [LotusPropertyOrder(2)]
         public string? Group
         {
             get => _group;
@@ -143,6 +157,10 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Статус видимости узла.
         /// </summary>
+        [DisplayName("Видимость")]
+        [Category("Отображение")]
+        [LotusCategoryOrder(1)]
+        [LotusPropertyOrder(0)]
         public bool Visible
         {
             get => _visible;
@@ -158,6 +176,7 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Порядок отображения (меньшее значение — ниже).
         /// </summary>
+        [Browsable(false)]
         public int Order
         {
             get => _order;
@@ -173,6 +192,11 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Степень прозрачности от <see cref="TransparencyMin"/> до <see cref="TransparencyMax"/>.
         /// </summary>
+        [DisplayName("Прозрачность")]
+        [Category("Отображение")]
+        [LotusPropertyOrder(1)]
+        [LotusMinValue(TransparencyMin)]
+        [LotusMaxValue(TransparencyMax)]
         public int Transparency
         {
             get => _transparency;
@@ -194,6 +218,7 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Эффективная видимость: свой <see cref="Visible"/> и все предки <see cref="ParentSet"/>.
         /// </summary>
+        [Browsable(false)]
         public bool ActualVisible
         {
             get
@@ -215,6 +240,7 @@ namespace Lotus.DeNova.Map
         /// Эффективная прозрачность: композиция с предками <see cref="ParentSet"/>
         /// (произведение opacities → обратно в 0…100).
         /// </summary>
+        [Browsable(false)]
         public int ActualTransparency
         {
             get
@@ -235,6 +261,7 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Идентификатор родительского <see cref="MapLayerSet"/>.
         /// </summary>
+        [Browsable(false)]
         public string? ParentSetId
         {
             get => _parentSetId;
@@ -255,6 +282,7 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Родительский набор слоёв.
         /// </summary>
+        [Browsable(false)]
         public MapLayerSet? ParentSet
         {
             get => _parentSet;
@@ -361,6 +389,70 @@ namespace Lotus.DeNova.Map
 
             ApplyParentSetId(_parentSetId);
         }
+        #endregion
+
+        #region ILotusSupportEditInspector
+        /// <inheritdoc />
+        [Browsable(false)]
+        public virtual string InspectorTypeName => "Слой";
+
+        /// <inheritdoc />
+        [Browsable(false)]
+        public virtual string InspectorObjectName =>
+            string.IsNullOrWhiteSpace(Name) ? Id : Name!;
+
+        /// <inheritdoc />
+        public virtual CPropertyDesc[] GetPropertiesDesc() =>
+        [
+            new CPropertyDesc
+            {
+                PropertyName = nameof(Id),
+                DisplayName = "Id",
+                Category = "Основные",
+                CategoryOrder = 0,
+                PropertyOrder = 0
+            },
+            new CPropertyDesc
+            {
+                PropertyName = nameof(Name),
+                DisplayName = "Имя",
+                Category = "Основные",
+                CategoryOrder = 0,
+                PropertyOrder = 1
+            },
+            new CPropertyDesc
+            {
+                PropertyName = nameof(Group),
+                DisplayName = "Группа",
+                Category = "Основные",
+                CategoryOrder = 0,
+                PropertyOrder = 2
+            },
+            new CPropertyDesc
+            {
+                PropertyName = nameof(Visible),
+                DisplayName = "Видимость",
+                Category = "Отображение",
+                CategoryOrder = 1,
+                PropertyOrder = 0
+            },
+            new CPropertyDesc
+            {
+                PropertyName = nameof(Transparency),
+                DisplayName = "Прозрачность",
+                Category = "Отображение",
+                CategoryOrder = 1,
+                PropertyOrder = 1
+            },
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(Order)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(ActualVisible)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(ActualTransparency)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(ParentSetId)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(Data)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(ParentSet)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(InspectorTypeName)),
+            CPropertyDesc.OverrideHide<MapLayerBase>(nameof(InspectorObjectName)),
+        ];
         #endregion
     }
 }

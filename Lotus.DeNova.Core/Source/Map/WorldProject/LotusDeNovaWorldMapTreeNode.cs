@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 using Lotus.Core;
 
 namespace Lotus.DeNova.Map
@@ -96,10 +98,20 @@ namespace Lotus.DeNova.Map
             EntityIcon = ResolveEntityIcon(model);
             Color = ResolveColor(model);
             SyncVisibleFromModel();
+            if (Model is INotifyPropertyChanged npc)
+                npc.PropertyChanged += OnModelPropertyChanged;
         }
         #endregion
 
         #region Main methods
+        /// <inheritdoc />
+        public override void UnsetModel()
+        {
+            if (Model is INotifyPropertyChanged npc)
+                npc.PropertyChanged -= OnModelPropertyChanged;
+            base.UnsetModel();
+        }
+
         /// <summary>
         /// Переключить видимость.
         /// </summary>
@@ -115,10 +127,37 @@ namespace Lotus.DeNova.Map
         {
             if (viewModel is not WorldMapTreeNode source || ReferenceEquals(source, this))
                 return false;
-            if (!ReferenceEquals(source.IParent, IParent) || IParent == null)
-                return false;
 
-            return CanReorderModels(source.Model, Model);
+            // Один родитель — обычный sibling reorder.
+            if (ReferenceEquals(source.IParent, IParent) && IParent != null)
+                return CanReorderModels(source.Model, Model);
+
+            // Разные родители: группу слоёв можно поставить Before/After цели.
+            if (source.Model is MapLayerSet sourceSet && Model is MapLayerBase targetBase)
+            {
+                if (targetBase is MapLayerSet targetSet && IsLayerSetInSubtree(sourceSet, targetSet))
+                    return false;
+                if (targetBase.ParentSet != null && IsLayerSetInSubtree(sourceSet, targetBase.ParentSet))
+                    return false;
+                return true;
+            }
+
+            // Разные родители: объект / группу объектов — рядом с целью.
+            if (source.Model is MapObject sourceObj && Model is MapObject targetObj)
+            {
+                if (sourceObj is MapListObject sourceList)
+                {
+                    if (IsListObjectInSubtree(sourceList, targetObj))
+                        return false;
+                    if (targetObj.ParentList != null &&
+                        IsListObjectInSubtree(sourceList, targetObj.ParentList))
+                        return false;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         /// <inheritdoc />
@@ -126,13 +165,25 @@ namespace Lotus.DeNova.Map
         {
             if (viewModel is not WorldMapTreeNode source || ReferenceEquals(source, this))
                 return false;
-            if (Model is not MapLayerSet targetSet)
-                return false;
 
-            return source.Model switch
+            return Model switch
             {
-                MapLayer => true,
-                MapLayerSet sourceSet => !IsLayerSetInSubtree(sourceSet, targetSet),
+                MapLayerSet targetSet => source.Model switch
+                {
+                    MapLayer layer => !ReferenceEquals(layer.ParentSet, targetSet),
+                    MapLayerSet sourceSet =>
+                        !ReferenceEquals(sourceSet.ParentSet, targetSet) &&
+                        !IsLayerSetInSubtree(sourceSet, targetSet),
+                    _ => false
+                },
+                MapListObject targetList => source.Model switch
+                {
+                    MapListObject sourceList =>
+                        !ReferenceEquals(sourceList.ParentList, targetList) &&
+                        !IsListObjectInSubtree(sourceList, targetList),
+                    MapObject obj => !ReferenceEquals(obj.ParentList, targetList),
+                    _ => false
+                },
                 _ => false
             };
         }
@@ -208,33 +259,74 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
-        /// Переместить группу слоёв (пока не реализовано).
+        /// Переместить группу слоёв относительно цели: соседний reorder, вложение Into
+        /// или перенос к другому родителю (Before/After относительно узла в другой ветке).
         /// </summary>
+        /// <param name="source">Перемещаемая группа.</param>
+        /// <param name="target">Целевая модель (слой или группа слоёв).</param>
+        /// <param name="position">Before/After — рядом с целью; Into — внутрь группы.</param>
+        /// <returns><c>true</c>, если порядок/родитель изменены.</returns>
         public bool MoveLayerSet(MapLayerSet source, object target, TWorldMapTreeDropPosition position)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(target);
-            return false;
+            if (!ReferenceEquals(Model, source))
+                return false;
+
+            if (position == TWorldMapTreeDropPosition.Into)
+                return MoveLayerSetInto(source, target);
+
+            if (target is not MapLayerBase targetBase)
+                return false;
+
+            var insertAfter = position == TWorldMapTreeDropPosition.After;
+
+            // Один родитель — только reorder VM + sync модели.
+            if (ReferenceEquals(source.ParentSet, targetBase.ParentSet))
+            {
+                if (!TryMoveSiblingViewModels(target, insertAfter, out var parent))
+                    return false;
+
+                if (source.ParentSet != null)
+                    SyncLayerSetOrderFromParent(source.ParentSet, parent);
+                else if (source.Data != null)
+                    source.Data.ReorderLayerSets(CollectRootLayerSetIds(parent));
+
+                (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+                return true;
+            }
+
+            // Разные родители / корень ↔ группа: вставить рядом с target.
+            return MoveLayerSetNextTo(source, targetBase, insertAfter);
         }
 
         /// <summary>
-        /// Переместить объект карты (пока не реализовано).
+        /// Переместить объект карты. Если источник — <see cref="MapListObject"/>, делегирует в
+        /// <see cref="MoveListObject"/>.
         /// </summary>
         public bool MoveObject(MapObject source, object target, TWorldMapTreeDropPosition position)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(target);
-            return false;
+            if (source is MapListObject listObject)
+                return MoveListObject(listObject, target, position);
+            if (!ReferenceEquals(Model, source))
+                return false;
+
+            return MoveMapObjectCore(source, target, position);
         }
 
         /// <summary>
-        /// Переместить группу объектов (пока не реализовано).
+        /// Переместить группу объектов: sibling reorder, Into в другую группу или рядом с целью.
         /// </summary>
         public bool MoveListObject(MapListObject source, object target, TWorldMapTreeDropPosition position)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(target);
-            return false;
+            if (!ReferenceEquals(Model, source))
+                return false;
+
+            return MoveMapObjectCore(source, target, position);
         }
         #endregion
 
@@ -286,6 +378,26 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// <paramref name="candidate"/> лежит в поддереве группы объектов <paramref name="root"/>.
+        /// </summary>
+        private static bool IsListObjectInSubtree(MapListObject root, MapObject candidate)
+        {
+            if (ReferenceEquals(root, candidate))
+                return true;
+
+            for (var i = 0; i < root.ObjectCount; i++)
+            {
+                var child = root.Objects[i];
+                if (ReferenceEquals(child, candidate))
+                    return true;
+                if (child is MapListObject childList && IsListObjectInSubtree(childList, candidate))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Записать видимость в модель.
         /// </summary>
         private void ApplyVisibleToModel(bool visible)
@@ -305,6 +417,42 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Синхронизация узла с изменениями модели (инспектор свойств и др.).
+        /// </summary>
+        private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case "Name":
+                    SyncNameFromModel();
+                    break;
+                case "Visible":
+                    SyncVisibleFromModel();
+                    (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+                    break;
+                case "Transparency":
+                    (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Обновить отображаемое имя узла из модели.
+        /// </summary>
+        private void SyncNameFromModel()
+        {
+            var next = Model switch
+            {
+                MapLayerBase layer => string.IsNullOrWhiteSpace(layer.Name) ? layer.Id : layer.Name!,
+                MapObject obj => string.IsNullOrWhiteSpace(obj.Name) ? obj.Id.ToString("D") : obj.Name!,
+                MapField field => string.IsNullOrWhiteSpace(field.Name) ? field.Id : field.Name!,
+                _ => Name
+            };
+            if (Name != next)
+                Name = next;
+        }
+
+        /// <summary>
         /// Вложить слой в <see cref="MapLayerSet"/> и пересобрать дерево.
         /// </summary>
         private bool MoveLayerInto(MapLayer source, object target)
@@ -321,7 +469,381 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
-        /// Пересобрать дочерние узлы от корня <see cref="WorldMap"/>.
+        /// Вложить группу слоёв в другую <see cref="MapLayerSet"/> и обновить затронутые узлы дерева.
+        /// </summary>
+        private bool MoveLayerSetInto(MapLayerSet source, object target)
+        {
+            if (target is not MapLayerSet targetSet)
+                return false;
+            if (ReferenceEquals(source, targetSet) || IsLayerSetInSubtree(source, targetSet))
+                return false;
+            if (ReferenceEquals(source.ParentSet, targetSet))
+                return false;
+
+            var oldParentVm = IParent as WorldMapTreeNode;
+            var targetVm = FindNodeByModel(targetSet);
+            var data = source.Data;
+
+            targetSet.Add(source);
+            data?.RemoveRootLayerSetId(source.Id);
+            RefreshAfterReparent(oldParentVm, targetVm);
+            (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+            return true;
+        }
+
+        /// <summary>
+        /// Общая логика перемещения <see cref="MapObject"/> / <see cref="MapListObject"/>.
+        /// </summary>
+        private bool MoveMapObjectCore(MapObject source, object target, TWorldMapTreeDropPosition position)
+        {
+            if (position == TWorldMapTreeDropPosition.Into)
+                return MoveObjectInto(source, target);
+
+            if (target is not MapObject targetObj)
+                return false;
+
+            var insertAfter = position == TWorldMapTreeDropPosition.After;
+
+            if (ReferenceEquals(source.ParentList, targetObj.ParentList))
+            {
+                if (!TryMoveSiblingViewModels(target, insertAfter, out var parent))
+                    return false;
+
+                SyncMapObjectOrderFromParent(source, parent);
+                (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+                return true;
+            }
+
+            return MoveObjectNextTo(source, targetObj, insertAfter);
+        }
+
+        /// <summary>
+        /// Вложить объект в <see cref="MapListObject"/>.
+        /// </summary>
+        private bool MoveObjectInto(MapObject source, object target)
+        {
+            if (target is not MapListObject targetList)
+                return false;
+            if (source is MapListObject sourceList && IsListObjectInSubtree(sourceList, targetList))
+                return false;
+            if (ReferenceEquals(source.ParentList, targetList))
+                return false;
+
+            var oldParentVm = IParent as WorldMapTreeNode;
+            var targetVm = FindNodeByModel(targetList);
+            targetList.Add(source);
+            RefreshAfterReparent(oldParentVm, targetVm);
+            (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+            return true;
+        }
+
+        /// <summary>
+        /// Вставить объект рядом с <paramref name="target"/> (в ParentList цели или в слой).
+        /// </summary>
+        private bool MoveObjectNextTo(MapObject source, MapObject target, bool insertAfter)
+        {
+            if (ReferenceEquals(source, target))
+                return false;
+            if (source is MapListObject sourceList && IsListObjectInSubtree(sourceList, target))
+                return false;
+
+            var oldParentVm = IParent as WorldMapTreeNode;
+
+            if (target.ParentList != null)
+            {
+                var newParent = target.ParentList;
+                if (source is MapListObject sl && IsListObjectInSubtree(sl, newParent))
+                    return false;
+
+                var index = IndexOfInListObject(newParent, target);
+                if (index < 0)
+                    return false;
+
+                var insertIndex = insertAfter ? index + 1 : index;
+                newParent.Insert(insertIndex, source);
+                var newParentVm = FindNodeByModel(newParent);
+                RefreshAfterReparent(oldParentVm, newParentVm);
+                (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+                return true;
+            }
+
+            // Цель на уровне слоя (без ParentList).
+            var layer = target.Layer ?? source.Layer;
+            if (layer == null)
+                return false;
+
+            if (source.ParentList != null)
+                source.ParentList.Remove(source);
+
+            var indexInLayer = IndexOfInLayer(layer, target);
+            if (indexInLayer < 0)
+                return false;
+
+            var insertAt = insertAfter ? indexInLayer + 1 : indexInLayer;
+            if (!ReferenceEquals(source.Layer, layer))
+            {
+                source.Layer?.Detach(source);
+                layer.Insert(insertAt, source);
+            }
+            else
+            {
+                var sourceIndex = IndexOfInLayer(layer, source);
+                if (sourceIndex < 0)
+                    return false;
+                if (sourceIndex < insertAt)
+                    insertAt--;
+                if (sourceIndex != insertAt)
+                    layer.Move(sourceIndex, insertAt);
+            }
+
+            var layerVm = FindNodeByModel(layer);
+            RefreshAfterReparent(oldParentVm, layerVm);
+            (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+            return true;
+        }
+
+        /// <summary>
+        /// Выровнять порядок объектов в ParentList / Layer по дочерним VM.
+        /// </summary>
+        private static void SyncMapObjectOrderFromParent(MapObject source, WorldMapTreeNode parent)
+        {
+            if (source.ParentList != null)
+            {
+                SyncListObjectOrderFromParent(source.ParentList, parent);
+                return;
+            }
+
+            if (source.Layer != null)
+                SyncLayerObjectOrderFromParent(source.Layer, parent);
+        }
+
+        /// <summary>
+        /// Выровнять <see cref="MapListObject.Objects"/> по порядку узлов родителя.
+        /// </summary>
+        private static void SyncListObjectOrderFromParent(MapListObject list, WorldMapTreeNode parent)
+        {
+            var desired = new List<MapObject>();
+            for (var i = 0; i < parent.Count; i++)
+            {
+                if (parent[i] is WorldMapTreeNode { Model: MapObject obj } &&
+                    ReferenceEquals(obj.ParentList, list))
+                {
+                    desired.Add(obj);
+                }
+            }
+
+            for (var i = 0; i < desired.Count; i++)
+            {
+                var current = IndexOfInListObject(list, desired[i]);
+                if (current >= 0 && current != i)
+                    list.Move(current, i);
+            }
+        }
+
+        /// <summary>
+        /// Выровнять корневые (без ParentList) объекты <see cref="MapLayer"/> по узлам родителя.
+        /// </summary>
+        private static void SyncLayerObjectOrderFromParent(MapLayer layer, WorldMapTreeNode parent)
+        {
+            var desired = new List<MapObject>();
+            for (var i = 0; i < parent.Count; i++)
+            {
+                if (parent[i] is WorldMapTreeNode { Model: MapObject obj } &&
+                    ReferenceEquals(obj.Layer, layer) &&
+                    obj.ParentList == null)
+                {
+                    desired.Add(obj);
+                }
+            }
+
+            for (var i = 0; i < desired.Count; i++)
+            {
+                var current = IndexOfInLayer(layer, desired[i]);
+                if (current >= 0 && current != i)
+                    layer.Move(current, i);
+            }
+        }
+
+        /// <summary>
+        /// Индекс объекта в <see cref="MapListObject.Objects"/>.
+        /// </summary>
+        private static int IndexOfInListObject(MapListObject list, MapObject item)
+        {
+            for (var i = 0; i < list.ObjectCount; i++)
+            {
+                if (ReferenceEquals(list.Objects[i], item))
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// Индекс объекта в <see cref="MapLayer.Objects"/>.
+        /// </summary>
+        private static int IndexOfInLayer(MapLayer layer, MapObject item)
+        {
+            for (var i = 0; i < layer.ObjectCount; i++)
+            {
+                if (ReferenceEquals(layer.Objects[i], item))
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// Вставить группу рядом с <paramref name="target"/> (в её родителя или в корень MapData).
+        /// </summary>
+        private bool MoveLayerSetNextTo(MapLayerSet source, MapLayerBase target, bool insertAfter)
+        {
+            if (ReferenceEquals(source, target))
+                return false;
+            if (target is MapLayerSet asSet && IsLayerSetInSubtree(source, asSet))
+                return false;
+
+            var oldParentVm = IParent as WorldMapTreeNode;
+            var data = source.Data ?? target.Data;
+
+            if (target.ParentSet != null)
+            {
+                var newParent = target.ParentSet;
+                if (IsLayerSetInSubtree(source, newParent))
+                    return false;
+
+                var index = IndexOfInLayerSet(newParent, target);
+                if (index < 0)
+                    return false;
+
+                var insertIndex = insertAfter ? index + 1 : index;
+                // После Detach в Insert индекс цели может сдвинуться, если source был выше в том же наборе —
+                // сюда попадаем только при разных ParentSet, поэтому индекс стабилен.
+                newParent.Insert(insertIndex, source);
+                data?.RemoveRootLayerSetId(source.Id);
+
+                var newParentVm = FindNodeByModel(newParent);
+                RefreshAfterReparent(oldParentVm, newParentVm);
+                (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+                return true;
+            }
+
+            // Цель в корне MapData: source тоже становится корневым рядом с целью.
+            if (data == null)
+                return false;
+
+            var worldRoot = FindWorldMapNode();
+            if (worldRoot == null)
+                return false;
+
+            var orderedIds = CollectRootLayerSetIds(worldRoot);
+            orderedIds.Remove(source.Id);
+            var targetIndex = orderedIds.IndexOf(target.Id);
+            if (target is MapLayerSet && targetIndex >= 0)
+            {
+                var insertAt = insertAfter ? targetIndex + 1 : targetIndex;
+                orderedIds.Insert(insertAt, source.Id);
+            }
+            else
+            {
+                // Цель — корневой слой: группы остаются блоком перед сиротами-слоями.
+                orderedIds.Add(source.Id);
+            }
+
+            if (source.ParentSet != null)
+                source.ParentSet.Remove(source);
+
+            data.AddRootLayerSetId(source.Id);
+            data.ReorderLayerSets(orderedIds);
+            RebuildWorldMapTree();
+            (IOwner as WorldMapTreeCollection)?.RequestMapInvalidate();
+            return true;
+        }
+
+        /// <summary>
+        /// Корневой узел дерева с моделью <see cref="WorldMap"/>.
+        /// </summary>
+        private WorldMapTreeNode? FindWorldMapNode()
+        {
+            var root = this;
+            while (root.IParent is WorldMapTreeNode parent)
+                root = parent;
+
+            return root.Model is WorldMap ? root : null;
+        }
+
+        /// <summary>
+        /// Обновить VM старого и нового родителя после смены ParentSet.
+        /// </summary>
+        private void RefreshAfterReparent(WorldMapTreeNode? oldParentVm, WorldMapTreeNode? newParentVm)
+        {
+            if (oldParentVm != null && !ReferenceEquals(oldParentVm, newParentVm))
+                RebuildNodeChildren(oldParentVm);
+
+            if (newParentVm != null)
+            {
+                RebuildNodeChildren(newParentVm);
+                newParentVm.IsExpanded = true;
+                return;
+            }
+
+            RebuildWorldMapTree();
+        }
+
+        /// <summary>
+        /// Пересобрать детей одного узла из модели (с сохранением IsExpanded).
+        /// </summary>
+        private void RebuildNodeChildren(WorldMapTreeNode node) =>
+            RebuildChildrenPreservingExpansion(node);
+
+        /// <summary>
+        /// Пересобрать детей узла, сохранив раскрытость по моделям.
+        /// </summary>
+        protected internal static void RebuildChildrenPreservingExpansion(WorldMapTreeNode node)
+        {
+            if (node.IOwner is not ILotusCollectionViewModelHierarchy owner)
+                return;
+
+            var expanded = CaptureExpandedModels(node);
+            node.IViewModels.Clear();
+            CollectionViewModelHierarchy<WorldMapTreeNode, object>.BuildFromParent(node, owner);
+            RestoreExpandedModels(node, expanded);
+        }
+
+        /// <summary>
+        /// Найти узел дерева по модели (от корня WorldMap).
+        /// </summary>
+        private WorldMapTreeNode? FindNodeByModel(object model)
+        {
+            var root = this;
+            while (root.IParent is WorldMapTreeNode parent)
+                root = parent;
+
+            return FindNodeByModel(root, model);
+        }
+
+        /// <summary>
+        /// Рекурсивный поиск узла по модели.
+        /// </summary>
+        private static WorldMapTreeNode? FindNodeByModel(WorldMapTreeNode node, object model)
+        {
+            if (ReferenceEquals(node.Model, model))
+                return node;
+
+            for (var i = 0; i < node.Count; i++)
+            {
+                if (node[i] is WorldMapTreeNode child)
+                {
+                    var found = FindNodeByModel(child, model);
+                    if (found != null)
+                        return found;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Пересобрать дочерние узлы от корня <see cref="WorldMap"/> (с сохранением IsExpanded).
         /// </summary>
         private void RebuildWorldMapTree()
         {
@@ -335,9 +857,51 @@ namespace Lotus.DeNova.Map
             if (root.Model is not WorldMap)
                 return;
 
+            var expanded = CaptureExpandedModels(root);
             root.IViewModels.Clear();
             CollectionViewModelHierarchy<WorldMapTreeNode, object>.BuildFromParent(root, owner);
+            RestoreExpandedModels(root, expanded);
             root.IsExpanded = true;
+        }
+
+        /// <summary>
+        /// Собрать модели раскрытых узлов поддерева (по ссылке на Model).
+        /// </summary>
+        private static HashSet<object> CaptureExpandedModels(WorldMapTreeNode node)
+        {
+            var expanded = new HashSet<object>(ReferenceEqualityComparer.Instance);
+            CollectExpandedModels(node, expanded);
+            return expanded;
+        }
+
+        /// <summary>
+        /// Рекурсивно добавить раскрытые модели.
+        /// </summary>
+        private static void CollectExpandedModels(WorldMapTreeNode node, HashSet<object> expanded)
+        {
+            if (node.IsExpanded && node.Model != null)
+                expanded.Add(node.Model);
+
+            for (var i = 0; i < node.Count; i++)
+            {
+                if (node[i] is WorldMapTreeNode child)
+                    CollectExpandedModels(child, expanded);
+            }
+        }
+
+        /// <summary>
+        /// Восстановить IsExpanded по ранее сохранённым моделям.
+        /// </summary>
+        private static void RestoreExpandedModels(WorldMapTreeNode node, HashSet<object> expanded)
+        {
+            if (node.Model != null && expanded.Contains(node.Model))
+                node.IsExpanded = true;
+
+            for (var i = 0; i < node.Count; i++)
+            {
+                if (node[i] is WorldMapTreeNode child)
+                    RestoreExpandedModels(child, expanded);
+            }
         }
 
         /// <summary>
@@ -390,6 +954,21 @@ namespace Lotus.DeNova.Map
             {
                 if (parent[i] is WorldMapTreeNode { Model: MapLayer layer } && layer.ParentSet == null)
                     ids.Add(layer.Id);
+            }
+
+            return ids;
+        }
+
+        /// <summary>
+        /// Id корневых групп слоёв (без ParentSet) в порядке узлов родителя.
+        /// </summary>
+        private static List<string> CollectRootLayerSetIds(WorldMapTreeNode parent)
+        {
+            var ids = new List<string>();
+            for (var i = 0; i < parent.Count; i++)
+            {
+                if (parent[i] is WorldMapTreeNode { Model: MapLayerSet set } && set.ParentSet == null)
+                    ids.Add(set.Id);
             }
 
             return ids;

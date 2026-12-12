@@ -101,6 +101,68 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Вставить объект в группу по индексу.
+        /// </summary>
+        /// <param name="index">Индекс вставки.</param>
+        /// <param name="mapObject">Объект карты.</param>
+        public void Insert(int index, MapObject mapObject)
+        {
+            ArgumentNullException.ThrowIfNull(mapObject);
+            if (_objects.Contains(mapObject))
+            {
+                if (!ReferenceEquals(mapObject.ParentList, this))
+                    mapObject.ParentList = this;
+                return;
+            }
+
+            if (ReferenceEquals(mapObject, this) || ContainsInSubtree(mapObject, this))
+                throw new ArgumentException("Cannot add a list object that would create a cycle.", nameof(mapObject));
+
+            var oldParent = mapObject.ParentList;
+            if (oldParent != null && !ReferenceEquals(oldParent, this))
+                oldParent.Detach(mapObject);
+
+            if (index < 0)
+                index = 0;
+            if (index > _objects.Count)
+                index = _objects.Count;
+
+            _objects.Insert(index, mapObject);
+            mapObject.ParentList = this;
+            for (var i = 0; i < _objects.Count; i++)
+                _objects[i].Order = i * 10;
+
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+        }
+
+        /// <summary>
+        /// Переставить объект внутри группы.
+        /// </summary>
+        /// <param name="oldIndex">Текущий индекс.</param>
+        /// <param name="newIndex">Новый индекс (после удаления на старом месте).</param>
+        public void Move(int oldIndex, int newIndex)
+        {
+            if (oldIndex < 0 || oldIndex >= _objects.Count)
+                return;
+            if (newIndex < 0)
+                newIndex = 0;
+            if (newIndex >= _objects.Count)
+                newIndex = _objects.Count - 1;
+            if (oldIndex == newIndex)
+                return;
+
+            var item = _objects[oldIndex];
+            _objects.RemoveAt(oldIndex);
+            _objects.Insert(newIndex, item);
+            for (var i = 0; i < _objects.Count; i++)
+                _objects[i].Order = i * 10;
+
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+        }
+
+        /// <summary>
         /// Удалить объект из группы.
         /// </summary>
         /// <param name="mapObject">Объект карты.</param>
