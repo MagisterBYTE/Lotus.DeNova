@@ -93,19 +93,19 @@ namespace Lotus.DeNova.Editor.Map
 
             var antialias = viewport.Scale >= 0.75f;
 
-            if (map.BiomesLayer.Visible || map.LakesLayer.Visible)
+            if (map.BiomesLayer.ActualVisible || map.LakesLayer.ActualVisible)
                 DrawCachedFills(canvas, map, antialias);
 
-            if (map.ProvincesLayer.Visible)
+            if (map.ProvincesLayer.ActualVisible)
                 DrawAreaOutlines(canvas, map.Provinces, _provincePaths, antialias);
 
-            if (map.StatesLayer.Visible)
+            if (map.StatesLayer.ActualVisible)
                 DrawAreaOutlines(canvas, map.States, _statePaths, antialias);
 
-            if (map.RiversLayer.Visible)
+            if (map.RiversLayer.ActualVisible)
                 DrawCachedRivers(canvas, map, antialias);
 
-            if (map.SettlementsLayer.Visible)
+            if (map.SettlementsLayer.ActualVisible)
                 DrawCachedSettlements(canvas, map, antialias);
 
             canvas.Restore();
@@ -160,12 +160,12 @@ namespace Lotus.DeNova.Editor.Map
             for (var i = 0; i < _fillColors.Length; i++)
                 _fillColors[i] = defaultLand.WithAlpha(defaultAlpha);
 
-            if (map.BiomesLayer.Visible)
+            if (map.BiomesLayer.ActualVisible)
             {
                 for (var i = 0; i < map.Biomes.Count; i++)
                 {
                     var area = map.Biomes[i].Area;
-                    if (area == null || !area.Visible)
+                    if (area == null || !area.ActualVisible)
                         continue;
 
                     var style = area.Style as MapStyleArea ?? biomeStyle;
@@ -178,12 +178,12 @@ namespace Lotus.DeNova.Editor.Map
                 }
             }
 
-            if (map.LakesLayer.Visible)
+            if (map.LakesLayer.ActualVisible)
             {
                 for (var i = 0; i < map.Lakes.Count; i++)
                 {
                     var lake = map.Lakes[i].Area;
-                    if (lake == null || !lake.Visible)
+                    if (lake == null || !lake.ActualVisible)
                         continue;
 
                     var style = lake.Style as MapStyleArea ?? lakeStyle;
@@ -283,14 +283,14 @@ namespace Lotus.DeNova.Editor.Map
             }
 
             // Lake borders (stroke) when enabled on lake style.
-            if (!map.LakesLayer.Visible || _cellPaths == null || map.Data?.Fields.FirstOrDefault() is not { } field)
+            if (!map.LakesLayer.ActualVisible || _cellPaths == null || map.Data?.Fields.FirstOrDefault() is not { } field)
                 return;
 
             var voronoi = field.Voronoi;
             for (var i = 0; i < map.Lakes.Count; i++)
             {
                 var lake = map.Lakes[i].Area;
-                if (lake == null || !lake.Visible)
+                if (lake == null || !lake.ActualVisible)
                     continue;
                 if (lake.Style is not MapStyleArea style || !style.Border.Enabled || style.Border.Width <= 0)
                     continue;
@@ -330,7 +330,7 @@ namespace Lotus.DeNova.Editor.Map
             for (var i = 0; i < paths.Length && i < entities.Count; i++)
             {
                 var area = getArea(entities[i]);
-                if (area == null || !area.Visible || paths[i].IsEmpty)
+                if (area == null || !area.ActualVisible || paths[i].IsEmpty)
                     continue;
 
                 var style = area.Style as MapStyleArea;
@@ -372,7 +372,7 @@ namespace Lotus.DeNova.Editor.Map
             for (var i = 0; i < _riverPaths.Length && i < rivers.Count; i++)
             {
                 var river = rivers[i].Line;
-                if (river == null || !river.Visible || _riverPaths[i].IsEmpty)
+                if (river == null || !river.ActualVisible || _riverPaths[i].IsEmpty)
                     continue;
 
                 var style = river.Style as MapStyleLine;
@@ -410,7 +410,7 @@ namespace Lotus.DeNova.Editor.Map
             for (var i = 0; i < _settlementPositions.Length && i < settlements.Count; i++)
             {
                 var settlement = settlements[i].Point;
-                if (settlement == null || !settlement.Visible)
+                if (settlement == null || !settlement.ActualVisible)
                     continue;
 
                 var style = settlement.Style as MapStylePoint;
@@ -498,7 +498,7 @@ namespace Lotus.DeNova.Editor.Map
         private static float EffectiveOpacity(MapStyleBase? style, MapObject obj)
         {
             var styleOpacity = style?.Opacity ?? 1f;
-            var objectFactor = 1f - obj.Transparency / 100f;
+            var objectFactor = 1f - obj.ActualTransparency / 100f;
             return Math.Clamp(styleOpacity * objectFactor, 0f, 1f);
         }
 

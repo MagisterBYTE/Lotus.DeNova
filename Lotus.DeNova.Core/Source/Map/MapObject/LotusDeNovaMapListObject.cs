@@ -4,7 +4,8 @@ namespace Lotus.DeNova.Map
 {
     /// <summary>
     /// Фиктивный объект-группа: содержит список <see cref="MapObject"/> и сам не рисуется.
-    /// Для отображения актуальны только <see cref="MapObject.Visible"/> и <see cref="MapObject.Transparency"/>.
+    /// Для каскада отображения детей актуальны <see cref="MapObject.Visible"/> и <see cref="MapObject.Transparency"/>
+    /// (входят в <see cref="MapObject.ActualVisible"/> / <see cref="MapObject.ActualTransparency"/>).
     /// </summary>
     public class MapListObject : MapObject, ILotusViewModelBuilder
     {

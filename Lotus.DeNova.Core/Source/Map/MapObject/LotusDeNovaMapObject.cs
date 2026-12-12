@@ -343,6 +343,53 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Эффективная видимость: свой <see cref="Visible"/>, цепочка <see cref="ParentList"/>
+        /// и <see cref="Layer"/>.<see cref="MapLayerBase.ActualVisible"/>.
+        /// </summary>
+        public bool ActualVisible
+        {
+            get
+            {
+                if (!_visible)
+                    return false;
+
+                for (var list = _parentList; list != null; list = list.ParentList)
+                {
+                    if (!list.Visible)
+                        return false;
+                }
+
+                if (_layer != null && !_layer.ActualVisible)
+                    return false;
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Эффективная прозрачность: объект + <see cref="ParentList"/> + <see cref="Layer"/>.ActualTransparency.
+        /// </summary>
+        public int ActualTransparency
+        {
+            get
+            {
+                var opacity = 1.0 - _transparency / 100.0;
+                for (var list = _parentList; list != null; list = list.ParentList)
+                    opacity *= 1.0 - list.Transparency / 100.0;
+
+                if (_layer != null)
+                    opacity *= 1.0 - _layer.ActualTransparency / 100.0;
+
+                var value = (int)Math.Round((1.0 - opacity) * 100.0);
+                if (value < TransparencyMin)
+                    return TransparencyMin;
+                if (value > TransparencyMax)
+                    return TransparencyMax;
+                return value;
+            }
+        }
+
+        /// <summary>
         /// Тип геометрии объекта.
         /// </summary>
         public abstract TMapObjectGeometryType GeometryType { get; }

@@ -192,6 +192,47 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Эффективная видимость: свой <see cref="Visible"/> и все предки <see cref="ParentSet"/>.
+        /// </summary>
+        public bool ActualVisible
+        {
+            get
+            {
+                if (!_visible)
+                    return false;
+
+                for (var parent = _parentSet; parent != null; parent = parent.ParentSet)
+                {
+                    if (!parent.Visible)
+                        return false;
+                }
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Эффективная прозрачность: композиция с предками <see cref="ParentSet"/>
+        /// (произведение opacities → обратно в 0…100).
+        /// </summary>
+        public int ActualTransparency
+        {
+            get
+            {
+                var opacity = 1.0 - _transparency / 100.0;
+                for (var parent = _parentSet; parent != null; parent = parent.ParentSet)
+                    opacity *= 1.0 - parent.Transparency / 100.0;
+
+                var value = (int)Math.Round((1.0 - opacity) * 100.0);
+                if (value < TransparencyMin)
+                    return TransparencyMin;
+                if (value > TransparencyMax)
+                    return TransparencyMax;
+                return value;
+            }
+        }
+
+        /// <summary>
         /// Идентификатор родительского <see cref="MapLayerSet"/>.
         /// </summary>
         public string? ParentSetId
