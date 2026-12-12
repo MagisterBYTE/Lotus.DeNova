@@ -123,6 +123,32 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Переставить дочерний узел внутри набора.
+        /// </summary>
+        /// <param name="oldIndex">Текущий индекс.</param>
+        /// <param name="newIndex">Новый индекс (после удаления на старом месте).</param>
+        public void Move(int oldIndex, int newIndex)
+        {
+            if (oldIndex < 0 || oldIndex >= _items.Count)
+                return;
+            if (newIndex < 0)
+                newIndex = 0;
+            if (newIndex >= _items.Count)
+                newIndex = _items.Count - 1;
+            if (oldIndex == newIndex)
+                return;
+
+            var item = _items[oldIndex];
+            _items.RemoveAt(oldIndex);
+            _items.Insert(newIndex, item);
+            for (var i = 0; i < _items.Count; i++)
+                _items[i].Order = i * 10;
+
+            OnPropertyChanged(nameof(Items));
+            OnPropertyChanged(nameof(ItemCount));
+        }
+
+        /// <summary>
         /// Удалить дочерний узел.
         /// </summary>
         /// <param name="item">Слой или набор слоёв.</param>

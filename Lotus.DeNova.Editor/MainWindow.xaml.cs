@@ -419,39 +419,44 @@ namespace Lotus.DeNova.Editor
                 return;
             }
 
-            var where = args.Position == LotusTreeViewDropPosition.Before ? "перед" : "после";
+            var where = args.Position switch
+            {
+                LotusTreeViewDropPosition.Before => "перед",
+                LotusTreeViewDropPosition.After => "после",
+                LotusTreeViewDropPosition.Into => "в",
+                _ => "?"
+            };
             XLogger.LogInfo(
                 $"DnD Drop: «{FormatTreeNode(args.Source)}» {where} «{FormatTreeNode(args.Target)}» " +
                 $"({FormatModelType(args.Source)} / {FormatModelType(args.Target)})");
 
-            var sourceLayer = args.Source is ILotusViewModelHierarchy sourceNode ? sourceNode.Model as MapLayerBase : null;
-            var targetLayer = args.Target is ILotusViewModelHierarchy targetNode ? targetNode.Model as MapLayerBase : null;
-            if (sourceLayer is null || targetLayer is null)
-                return;
-
             if (args.Source is not WorldMapTreeNode sourceVm ||
                 args.Target is not WorldMapTreeNode targetVm ||
-                sourceVm.IParent is not WorldMapTreeNode parent ||
-                !ReferenceEquals(sourceVm.IParent, targetVm.IParent))
+                targetVm.Model == null)
                 return;
 
-            var sourceIndex = parent.IndexOf(sourceVm);
-            var targetIndex = parent.IndexOf(targetVm);
-            if (sourceIndex < 0 || targetIndex < 0)
-                return;
+            var position = args.Position switch
+            {
+                LotusTreeViewDropPosition.Before => TWorldMapTreeDropPosition.Before,
+                LotusTreeViewDropPosition.Into => TWorldMapTreeDropPosition.Into,
+                _ => TWorldMapTreeDropPosition.After
+            };
 
-            // Before → вставка на место цели; After → сразу за ней.
-            // Move(newIndex) — индекс после удаления source, поэтому при движении вниз −1.
-            var insertIndex = args.Position == LotusTreeViewDropPosition.After
-                ? targetIndex + 1
-                : targetIndex;
-            if (sourceIndex < insertIndex)
-                insertIndex--;
-
-            if (sourceIndex == insertIndex)
-                return;
-
-            parent.Move(sourceIndex, insertIndex);
+            switch (sourceVm.Model)
+            {
+                case MapLayer layer:
+                    sourceVm.MoveLayer(layer, targetVm.Model, position);
+                    break;
+                case MapLayerSet layerSet:
+                    sourceVm.MoveLayerSet(layerSet, targetVm.Model, position);
+                    break;
+                case MapListObject listObject:
+                    sourceVm.MoveListObject(listObject, targetVm.Model, position);
+                    break;
+                case MapObject mapObject:
+                    sourceVm.MoveObject(mapObject, targetVm.Model, position);
+                    break;
+            }
         }
 
         private static string FormatTreeNode(ILotusViewModelHierarchy node) =>
