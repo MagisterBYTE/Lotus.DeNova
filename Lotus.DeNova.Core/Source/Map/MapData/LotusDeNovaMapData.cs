@@ -293,6 +293,15 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Отсортировать реестр слоёв по <see cref="MapLayerBase.Order"/>.
+        /// </summary>
+        public void SortLayersByOrder()
+        {
+            _layers.Sort(static (a, b) => a.Order.CompareTo(b.Order));
+            RaiseLayersChanged();
+        }
+
+        /// <summary>
         /// Удалить слой.
         /// </summary>
         /// <param name="layer">Слой карты.</param>
@@ -837,7 +846,7 @@ namespace Lotus.DeNova.Map
 
         #region ILotusViewModelBuilder methods
         /// <summary>
-        /// Дочерние узлы дерева: поля, затем слои.
+        /// Дочерние узлы дерева: поля, затем слои (в том же порядке, что в коллекциях).
         /// </summary>
         public virtual int GetCountChildrenNode() => _fields.Count + _layers.Count;
 

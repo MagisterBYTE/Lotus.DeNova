@@ -188,12 +188,12 @@ namespace Lotus.DeNova.Map
         /// </summary>
         public WorldMap()
         {
-            BiomesLayer = new MapLayer(BiomesLayerId) { Name = "Biomes" };
-            RiversLayer = new MapLayer(RiversLayerId) { Name = "Rivers" };
-            LakesLayer = new MapLayer(LakesLayerId) { Name = "Lakes" };
-            StatesLayer = new MapLayer(StatesLayerId) { Name = "States" };
-            ProvincesLayer = new MapLayer(ProvincesLayerId) { Name = "Provinces" };
-            SettlementsLayer = new MapLayer(SettlementsLayerId) { Name = "Settlements" };
+            BiomesLayer = new MapLayer(BiomesLayerId) { Name = "Biomes", Order = 0 };
+            RiversLayer = new MapLayer(RiversLayerId) { Name = "Rivers", Order = 10 };
+            LakesLayer = new MapLayer(LakesLayerId) { Name = "Lakes", Order = 20 };
+            StatesLayer = new MapLayer(StatesLayerId) { Name = "States", Order = 30 };
+            ProvincesLayer = new MapLayer(ProvincesLayerId) { Name = "Provinces", Order = 40 };
+            SettlementsLayer = new MapLayer(SettlementsLayerId) { Name = "Settlements", Order = 50 };
 
             AddLayer(BiomesLayer);
             AddLayer(RiversLayer);

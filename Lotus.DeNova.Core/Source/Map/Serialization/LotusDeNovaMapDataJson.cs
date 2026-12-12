@@ -166,6 +166,7 @@ namespace Lotus.DeNova.Map
                         Group = layerDto.Group,
                         Visible = layerDto.Visible,
                         Transparency = layerDto.Transparency,
+                        Order = layerDto.Order,
                         ParentSetId = layerDto.ParentSetId
                     };
                     mapData.AddLayer(layer);
@@ -180,6 +181,7 @@ namespace Lotus.DeNova.Map
                         Group = setDto.Group,
                         Visible = setDto.Visible,
                         Transparency = setDto.Transparency,
+                        Order = setDto.Order,
                         ParentSetId = setDto.ParentSetId
                     };
                     mapData.AddLayerSet(set);
@@ -257,6 +259,7 @@ namespace Lotus.DeNova.Map
                     mapData.AddRootLayerSetId(document.RootLayerSetIds[i]);
 
                 mapData.ActiveLayerSetId = document.ActiveLayerSetId;
+                mapData.SortLayersByOrder();
             }
             finally
             {
@@ -588,6 +591,7 @@ namespace Lotus.DeNova.Map
                 Group = layer.Group,
                 Visible = layer.Visible,
                 Transparency = layer.Transparency,
+                Order = layer.Order,
                 ParentSetId = layer.ParentSetId
             };
 
@@ -609,6 +613,7 @@ namespace Lotus.DeNova.Map
                 Group = layerSet.Group,
                 Visible = layerSet.Visible,
                 Transparency = layerSet.Transparency,
+                Order = layerSet.Order,
                 ParentSetId = layerSet.ParentSetId
             };
 
@@ -640,6 +645,7 @@ namespace Lotus.DeNova.Map
                 Group = mapObject.Group,
                 Visible = mapObject.Visible,
                 Transparency = mapObject.Transparency,
+                Order = mapObject.Order,
                 LayerId = mapObject.LayerId,
                 StyleId = mapObject.StyleId,
                 ParentListId = mapObject.ParentListId
@@ -718,6 +724,7 @@ namespace Lotus.DeNova.Map
             mapObject.Group = dto.Group;
             mapObject.Visible = dto.Visible;
             mapObject.Transparency = dto.Transparency;
+            mapObject.Order = dto.Order;
             mapObject.LayerId = dto.LayerId;
             mapObject.StyleId = dto.StyleId;
             mapObject.ParentListId = dto.ParentListId;

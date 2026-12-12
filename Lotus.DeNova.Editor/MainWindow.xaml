@@ -15,30 +15,6 @@
     Closing="OnMainWindow_Closing"
     Loaded="OnMainWindow_Loaded"
     mc:Ignorable="d">
-    <fluent:RibbonWindow.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis" />
-
-        <!--  Узел обозревателя карты: чекбокс видимости + имя  -->
-        <HierarchicalDataTemplate
-            x:Key="WorldMapTreeNodeTemplate"
-            DataType="{x:Type map:WorldMapTreeNode}"
-            ItemsSource="{Binding IViewModels}">
-            <StackPanel Orientation="Horizontal">
-                <CheckBox
-                    Width="16"
-                    Height="16"
-                    VerticalAlignment="Center"
-                    Focusable="False"
-                    IsChecked="{Binding IsVisible, Mode=TwoWay}"
-                    ToolTip="Видимость"
-                    Visibility="{Binding SupportsVisibility, Converter={StaticResource BoolToVis}}" />
-                <TextBlock
-                    Margin="6,0,0,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding Name}" />
-            </StackPanel>
-        </HierarchicalDataTemplate>
-    </fluent:RibbonWindow.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -210,10 +186,14 @@
                                 ContentId="SolutionExplore">
                                 <ctrl:LotusTreeView
                                     x:Name="treeSolutionExplore"
+                                    AllowDrop="True"
                                     IsNotifySelectedInspector="True"
                                     IsPresentPolicyDefault="True"
-                                    ItemTemplate="{StaticResource WorldMapTreeNodeTemplate}"
+                                    ItemTemplateSelector="{StaticResource WorldMapTreeDataSelectorKey}"
                                     MouseDoubleClick="OnSolutionExplorer_MouseDoubleClick"
+                                    NodeDragOver="OnSolutionExplorer_NodeDragOver"
+                                    NodeDragStarted="OnSolutionExplorer_NodeDragStarted"
+                                    NodeDropped="OnSolutionExplorer_NodeDropped"
                                     SelectedItemChanged="OnSolutionExplorer_SelectedItemChanged"
                                     SendViewPresented="True"
                                     VirtualizingPanel.IsVirtualizing="True"

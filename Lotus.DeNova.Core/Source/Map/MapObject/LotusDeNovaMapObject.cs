@@ -76,6 +76,11 @@ namespace Lotus.DeNova.Map
         private bool _visible = true;
 
         /// <summary>
+        /// Порядок отображения внутри слоя/группы (меньше — ниже / рисуется раньше).
+        /// </summary>
+        private int _order;
+
+        /// <summary>
         /// Прозрачность от 0 до 100.
         /// </summary>
         private int _transparency;
@@ -282,6 +287,21 @@ namespace Lotus.DeNova.Map
                 if (_visible == value)
                     return;
                 _visible = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// Порядок отображения (меньшее значение — ниже).
+        /// </summary>
+        public int Order
+        {
+            get => _order;
+            set
+            {
+                if (_order == value)
+                    return;
+                _order = value;
                 OnPropertyChanged();
             }
         }

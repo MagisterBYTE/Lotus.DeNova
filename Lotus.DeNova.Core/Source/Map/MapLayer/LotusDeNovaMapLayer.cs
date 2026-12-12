@@ -52,6 +52,7 @@ namespace Lotus.DeNova.Map
                 return;
             }
 
+            mapObject.Order = _objects.Count * 10;
             _objects.Add(mapObject);
             mapObject.Layer = this;
             OnPropertyChanged(nameof(Objects));
@@ -164,9 +165,8 @@ namespace Lotus.DeNova.Map
         public int GetCountChildrenNode() => _objects.Count;
 
         /// <summary>
-        /// Объект слоя по индексу.
+        /// Объект слоя по индексу (как в <see cref="Objects"/>).
         /// </summary>
-        /// <param name="index">Индекс объекта.</param>
         public object GetChildrenNode(int index) => _objects[index];
         #endregion
     }

@@ -398,6 +398,59 @@ namespace Lotus.DeNova.Editor
         private void OnSolutionExplorer_MouseDoubleClick(object sender, MouseButtonEventArgs args)
         {
         }
+
+        private void OnSolutionExplorer_NodeDragStarted(object sender, LotusTreeViewNodeDragEventArgs args)
+        {
+            XLogger.LogInfo(
+                $"DnD Start: «{FormatTreeNode(args.Source)}» ({FormatModelType(args.Source)})");
+        }
+
+        private void OnSolutionExplorer_NodeDragOver(object sender, LotusTreeViewNodeDragEventArgs args)
+        {
+            if (args.Target == null || args.Position == null)
+                return;
+
+            var where = args.Position == LotusTreeViewDropPosition.Before ? "перед" : "после";
+            XLogger.LogInfo(
+                $"DnD Drag: «{FormatTreeNode(args.Source)}» → {where} «{FormatTreeNode(args.Target)}»");
+        }
+
+        private void OnSolutionExplorer_NodeDropped(object sender, LotusTreeViewNodeDragEventArgs args)
+        {
+            if (args.Target == null || args.Position == null)
+            {
+                XLogger.LogInfo(
+                    $"DnD Drop: «{FormatTreeNode(args.Source)}» — цель не выбрана");
+                return;
+            }
+
+            var where = args.Position == LotusTreeViewDropPosition.Before ? "перед" : "после";
+            XLogger.LogInfo(
+                $"DnD Drop: «{FormatTreeNode(args.Source)}» {where} «{FormatTreeNode(args.Target)}» " +
+                $"({FormatModelType(args.Source)} / {FormatModelType(args.Target)})");
+
+            var sourceLayer = args.Source is ILotusViewModelHierarchy sourceNode ? sourceNode.Model as MapLayerBase : null;
+            var targetLayer = args.Target is ILotusViewModelHierarchy targetNode ? targetNode.Model as MapLayerBase : null;
+            if (sourceLayer is not null && targetLayer != null)
+            {
+                var worldMapView = treeSolutionExplore.ItemsSource as WorldMapTreeCollection;
+                var root = worldMapView.First();
+
+                // 1) Находим сущности где в коллекция они находиться
+                int sourceIndex = root.IndexOf(args.Source as WorldMapTreeNode);
+                int targetIndex = root.IndexOf(args.Target as WorldMapTreeNode);
+                if(sourceIndex != -1 && targetIndex != -1)
+                {
+                    root.Move(sourceIndex, targetIndex);
+                }
+            }
+        }
+
+        private static string FormatTreeNode(ILotusViewModelHierarchy node) =>
+            string.IsNullOrWhiteSpace(node.Name) ? "?" : node.Name;
+
+        private static string FormatModelType(ILotusViewModelHierarchy node) =>
+            node.Model?.GetType().Name ?? "null";
         #endregion
 
         #region INotifyPropertyChanged

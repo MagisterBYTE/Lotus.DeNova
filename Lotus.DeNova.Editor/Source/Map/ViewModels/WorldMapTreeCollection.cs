@@ -16,6 +16,7 @@ namespace Lotus.DeNova.Editor.Map
         public WorldMapTreeCollection(WorldMap map, Action? onInvalidate = null)
             : base(ResolveName(map), map)
         {
+            IsNotify = true;
             OnInvalidate = onInvalidate;
         }
 

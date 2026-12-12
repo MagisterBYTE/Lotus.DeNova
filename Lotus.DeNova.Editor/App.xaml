@@ -11,6 +11,9 @@
                 <!--  Обязательно погружаем ресурсы для Fluent  -->
                 <ResourceDictionary Source="pack://application:,,,/Fluent;Component/Themes/Generic.xaml" />
 
+                <!--  Шаблоны обозревателя карты  -->
+                <ResourceDictionary Source="Source/Map/Views/WorldMapTreeDataTemplate.xaml" />
+
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

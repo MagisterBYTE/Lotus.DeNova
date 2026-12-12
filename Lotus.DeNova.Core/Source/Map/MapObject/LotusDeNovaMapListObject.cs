@@ -1,10 +1,12 @@
+using Lotus.Core;
+
 namespace Lotus.DeNova.Map
 {
     /// <summary>
     /// Фиктивный объект-группа: содержит список <see cref="MapObject"/> и сам не рисуется.
     /// Для отображения актуальны только <see cref="MapObject.Visible"/> и <see cref="MapObject.Transparency"/>.
     /// </summary>
-    public class MapListObject : MapObject
+    public class MapListObject : MapObject, ILotusViewModelBuilder
     {
         #region Fields
         /// <summary>
@@ -90,6 +92,7 @@ namespace Lotus.DeNova.Map
             if (oldParent != null && !ReferenceEquals(oldParent, this))
                 oldParent.Detach(mapObject);
 
+            mapObject.Order = _objects.Count * 10;
             _objects.Add(mapObject);
             mapObject.ParentList = this;
             OnPropertyChanged(nameof(Objects));
@@ -159,6 +162,18 @@ namespace Lotus.DeNova.Map
             ArgumentNullException.ThrowIfNull(mapObject);
             return _objects.Contains(mapObject);
         }
+        #endregion
+
+        #region ILotusViewModelBuilder methods
+        /// <summary>
+        /// Число дочерних объектов для дерева.
+        /// </summary>
+        public int GetCountChildrenNode() => _objects.Count;
+
+        /// <summary>
+        /// Дочерний объект по индексу (как в <see cref="Objects"/>).
+        /// </summary>
+        public object GetChildrenNode(int index) => _objects[index];
         #endregion
     }
 }

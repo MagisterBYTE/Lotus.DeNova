@@ -1,9 +1,11 @@
+using Lotus.Core;
+
 namespace Lotus.DeNova.Map
 {
     /// <summary>
     /// Набор слоёв: совокупность слоёв и/или вложенных наборов для организации видимости.
     /// </summary>
-    public class MapLayerSet : MapLayerBase
+    public class MapLayerSet : MapLayerBase, ILotusViewModelBuilder
     {
         #region Fields
         /// <summary>
@@ -78,6 +80,7 @@ namespace Lotus.DeNova.Map
             if (oldParent != null && !ReferenceEquals(oldParent, this))
                 oldParent.Detach(item);
 
+            item.Order = _items.Count * 10;
             _items.Add(item);
             item.SetParentSetInternal(this);
             OnPropertyChanged(nameof(Items));
@@ -188,6 +191,18 @@ namespace Lotus.DeNova.Map
             }
             return count;
         }
+        #endregion
+
+        #region ILotusViewModelBuilder methods
+        /// <summary>
+        /// Число дочерних узлов для дерева.
+        /// </summary>
+        public int GetCountChildrenNode() => _items.Count;
+
+        /// <summary>
+        /// Дочерний узел по индексу (как в <see cref="Items"/>).
+        /// </summary>
+        public object GetChildrenNode(int index) => _items[index];
         #endregion
     }
 }

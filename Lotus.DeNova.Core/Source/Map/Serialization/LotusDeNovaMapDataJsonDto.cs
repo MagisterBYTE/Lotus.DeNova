@@ -262,6 +262,9 @@ namespace Lotus.DeNova.Map
         [JsonPropertyName("transparency")]
         public int Transparency { get; set; }
 
+        [JsonPropertyName("order")]
+        public int Order { get; set; }
+
         [JsonPropertyName("parentSetId")]
         public string? ParentSetId { get; set; }
 
@@ -288,6 +291,9 @@ namespace Lotus.DeNova.Map
 
         [JsonPropertyName("transparency")]
         public int Transparency { get; set; }
+
+        [JsonPropertyName("order")]
+        public int Order { get; set; }
 
         [JsonPropertyName("parentSetId")]
         public string? ParentSetId { get; set; }
@@ -333,6 +339,9 @@ namespace Lotus.DeNova.Map
 
         [JsonPropertyName("transparency")]
         public int Transparency { get; set; }
+
+        [JsonPropertyName("order")]
+        public int Order { get; set; }
 
         [JsonPropertyName("layerId")]
         public string? LayerId { get; set; }

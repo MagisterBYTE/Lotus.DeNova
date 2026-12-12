@@ -1,0 +1,80 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:map="clr-namespace:Lotus.DeNova.Editor.Map">
+
+    <BooleanToVisibilityConverter x:Key="WorldMapTreeBoolToVis" />
+
+    <!--  Узел обозревателя: видимость → тип → имя → цвет  -->
+    <HierarchicalDataTemplate
+        x:Key="WorldMapTreeNodeTemplate"
+        DataType="{x:Type map:WorldMapTreeNode}"
+        ItemsSource="{Binding IViewModels}">
+        <StackPanel Orientation="Horizontal">
+            <ToggleButton
+                Width="18"
+                Height="18"
+                Padding="0"
+                VerticalAlignment="Center"
+                Background="Transparent"
+                BorderThickness="0"
+                Cursor="Hand"
+                Focusable="False"
+                IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                ToolTip="Видимость"
+                Visibility="{Binding SupportsVisibility, Converter={StaticResource WorldMapTreeBoolToVis}}">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+                <Image
+                    Width="16"
+                    Height="16"
+                    Source="{Binding VisibilityIcon}"
+                    Stretch="Uniform" />
+            </ToggleButton>
+            <Image
+                Width="16"
+                Height="16"
+                Margin="2,0,0,0"
+                VerticalAlignment="Center"
+                Source="{Binding EntityIcon}" />
+            <TextBlock
+                Margin="6,0,0,0"
+                VerticalAlignment="Center"
+                Text="{Binding Name}" />
+            <Border
+                Width="12"
+                Height="12"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                Background="{Binding ColorBrush}"
+                BorderBrush="#FF888888"
+                BorderThickness="1"
+                CornerRadius="2"
+                SnapsToDevicePixels="True"
+                ToolTip="Цвет объекта"
+                Visibility="{Binding HasColorSwatch, Converter={StaticResource WorldMapTreeBoolToVis}}" />
+        </StackPanel>
+    </HierarchicalDataTemplate>
+
+    <!--  Базовый узел иерархии (имя)  -->
+    <HierarchicalDataTemplate
+        x:Key="WorldMapTreeDefaultTemplate"
+        ItemsSource="{Binding IViewModels}">
+        <TextBlock
+            VerticalAlignment="Center"
+            Text="{Binding Name}" />
+    </HierarchicalDataTemplate>
+
+    <!--  Селектор шаблона  -->
+    <map:WorldMapTreeDataSelector
+        x:Key="WorldMapTreeDataSelectorKey"
+        DefaultTemplate="{StaticResource WorldMapTreeDefaultTemplate}"
+        NodeTemplate="{StaticResource WorldMapTreeNodeTemplate}" />
+</ResourceDictionary>
