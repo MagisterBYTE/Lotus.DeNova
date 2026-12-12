@@ -5,7 +5,7 @@ namespace Lotus.DeNova.Map
     /// <summary>
     /// Базовая сущность карты мира (логика/метаданные) с опциональной геометрией на карте.
     /// </summary>
-    public class WorldMapEntity : PropertyChangedBase
+    public class WorldMapEntity : PropertyChangedBase, ILotusIdentifierId<string>
     {
         #region Fields
         /// <summary>

@@ -5,7 +5,7 @@ namespace Lotus.DeNova.Map
     /// <summary>
     /// Базовый стиль отображения объекта карты.
     /// </summary>
-    public abstract class MapStyleBase : PropertyChangedBase
+    public abstract class MapStyleBase : PropertyChangedBase, ILotusIdentifierId<string>
     {
         #region Const
         /// <summary>
@@ -15,6 +15,11 @@ namespace Lotus.DeNova.Map
         #endregion
 
         #region Fields
+        /// <summary>
+        /// Уникальный идентификатор стиля.
+        /// </summary>
+        private string _id = string.Empty;
+
         /// <summary>
         /// Необязательное имя.
         /// </summary>
@@ -40,7 +45,18 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Уникальный идентификатор стиля (строка).
         /// </summary>
-        public string Id { get; }
+        public string Id
+        {
+            get => _id;
+            set
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(value);
+                if (string.Equals(_id, value, StringComparison.Ordinal))
+                    return;
+                _id = value;
+                OnPropertyChanged();
+            }
+        }
 
         /// <summary>
         /// Необязательное имя.

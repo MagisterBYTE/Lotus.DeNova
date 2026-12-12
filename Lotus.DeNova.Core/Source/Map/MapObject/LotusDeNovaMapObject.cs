@@ -5,7 +5,7 @@ namespace Lotus.DeNova.Map
     /// <summary>
     /// Базовый объект карты: идентификатор, отображение и тип геометрии.
     /// </summary>
-    public abstract class MapObject : PropertyChangedBase
+    public abstract class MapObject : PropertyChangedBase, ILotusIdentifierGlobal
     {
         #region Const
         /// <summary>
@@ -25,6 +25,11 @@ namespace Lotus.DeNova.Map
         #endregion
 
         #region Fields
+        /// <summary>
+        /// Уникальный идентификатор объекта.
+        /// </summary>
+        private Guid _id;
+
         /// <summary>
         /// Владеющий набор данных (для резолва Id → объекты).
         /// </summary>
@@ -95,7 +100,17 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Уникальный идентификатор объекта.
         /// </summary>
-        public Guid Id { get; }
+        public Guid Id
+        {
+            get => _id;
+            set
+            {
+                if (_id == value)
+                    return;
+                _id = value;
+                OnPropertyChanged();
+            }
+        }
 
         /// <summary>
         /// Владеющий <see cref="MapData"/> (задаётся при добавлении в реестр).

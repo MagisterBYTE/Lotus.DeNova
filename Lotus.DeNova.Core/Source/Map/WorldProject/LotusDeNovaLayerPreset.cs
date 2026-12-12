@@ -11,7 +11,7 @@ namespace Lotus.DeNova.Map
     /// набор «Биомы» — наоборот. Порядок в <see cref="Entries"/> =
     /// порядок отображения (снизу вверх).
     /// </remarks>
-    public class LayerPreset : PropertyChangedBase
+    public class LayerPreset : PropertyChangedBase, ILotusIdentifierId<string>
     {
         #region Const
         /// <summary>

@@ -5,7 +5,7 @@ namespace Lotus.DeNova.Map
     /// <summary>
     /// Базовый узел организации отображения карты: слой или набор слоёв.
     /// </summary>
-    public abstract class MapLayerBase : PropertyChangedBase
+    public abstract class MapLayerBase : PropertyChangedBase, ILotusIdentifierId<string>
     {
         #region Const
         /// <summary>
@@ -25,6 +25,11 @@ namespace Lotus.DeNova.Map
         #endregion
 
         #region Fields
+        /// <summary>
+        /// Уникальный строковый идентификатор.
+        /// </summary>
+        private string _id = string.Empty;
+
         /// <summary>
         /// Владеющий набор данных.
         /// </summary>
@@ -75,7 +80,18 @@ namespace Lotus.DeNova.Map
         /// <summary>
         /// Уникальный строковый идентификатор.
         /// </summary>
-        public string Id { get; }
+        public string Id
+        {
+            get => _id;
+            set
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(value);
+                if (string.Equals(_id, value, StringComparison.Ordinal))
+                    return;
+                _id = value;
+                OnPropertyChanged();
+            }
+        }
 
         /// <summary>
         /// Владеющий <see cref="MapData"/>.

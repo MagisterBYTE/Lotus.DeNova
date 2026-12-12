@@ -5,7 +5,7 @@ namespace Lotus.DeNova.Map
     /// <summary>
     /// Логическая оболочка над <see cref="VoronoiField"/>: идентификатор, видимость и трансформ размещения.
     /// </summary>
-    public class MapField : PropertyChangedBase
+    public class MapField : PropertyChangedBase, ILotusIdentifierId<string>
     {
         #region Const
         /// <summary>
@@ -69,13 +69,29 @@ namespace Lotus.DeNova.Map
         /// Геометрия Вороного.
         /// </summary>
         private VoronoiField _voronoi;
+
+        /// <summary>
+        /// Уникальный строковый идентификатор.
+        /// </summary>
+        private string _id = string.Empty;
         #endregion
 
         #region Properties
         /// <summary>
         /// Уникальный строковый идентификатор.
         /// </summary>
-        public string Id { get; }
+        public string Id
+        {
+            get => _id;
+            set
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(value);
+                if (string.Equals(_id, value, StringComparison.Ordinal))
+                    return;
+                _id = value;
+                OnPropertyChanged();
+            }
+        }
 
         /// <summary>
         /// Владеющий <see cref="MapData"/>.
