@@ -88,6 +88,41 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Вставить слой или вложенный набор по индексу.
+        /// </summary>
+        /// <param name="index">Индекс вставки.</param>
+        /// <param name="item">Слой или набор слоёв.</param>
+        public void Insert(int index, MapLayerBase item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            if (_items.Contains(item))
+            {
+                item.SetParentSetInternal(this);
+                return;
+            }
+
+            if (ReferenceEquals(item, this) || ContainsInSubtree(item, this))
+                throw new ArgumentException("Cannot add a layer set that would create a cycle.", nameof(item));
+
+            var oldParent = item.ParentSet;
+            if (oldParent != null && !ReferenceEquals(oldParent, this))
+                oldParent.Detach(item);
+
+            if (index < 0)
+                index = 0;
+            if (index > _items.Count)
+                index = _items.Count;
+
+            _items.Insert(index, item);
+            item.SetParentSetInternal(this);
+            for (var i = 0; i < _items.Count; i++)
+                _items[i].Order = i * 10;
+
+            OnPropertyChanged(nameof(Items));
+            OnPropertyChanged(nameof(ItemCount));
+        }
+
+        /// <summary>
         /// Удалить дочерний узел.
         /// </summary>
         /// <param name="item">Слой или набор слоёв.</param>

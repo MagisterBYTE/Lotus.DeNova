@@ -893,23 +893,95 @@ namespace Lotus.DeNova.Map
 
         #region ILotusViewModelBuilder methods
         /// <summary>
-        /// Дочерние узлы дерева: поля, затем слои (в том же порядке, что в коллекциях).
+        /// Дочерние узлы дерева: поля, корневые группы слоёв (<see cref="MapLayerSet.ParentSet"/> == null),
+        /// затем слои без родителя (не дублируем слои, уже входящие в группу).
         /// </summary>
-        public virtual int GetCountChildrenNode() => _fields.Count + _layers.Count;
+        public virtual int GetCountChildrenNode() =>
+            _fields.Count + CountRootLayerSets() + CountOrphanLayers();
 
         /// <summary>
-        /// Дочерний узел по индексу (сначала поля, затем слои).
+        /// Дочерний узел по индексу.
         /// </summary>
         /// <param name="index">Индекс узла.</param>
         public virtual object GetChildrenNode(int index)
         {
-            if (index < 0 || index >= _fields.Count + _layers.Count)
+            var rootSetCount = CountRootLayerSets();
+            var orphanCount = CountOrphanLayers();
+            if (index < 0 || index >= _fields.Count + rootSetCount + orphanCount)
                 throw new ArgumentOutOfRangeException(nameof(index));
 
             if (index < _fields.Count)
                 return _fields[index];
 
-            return _layers[index - _fields.Count];
+            index -= _fields.Count;
+            if (index < rootSetCount)
+                return GetRootLayerSetAt(index);
+
+            return GetOrphanLayerAt(index - rootSetCount);
+        }
+
+        /// <summary>
+        /// Число корневых наборов слоёв.
+        /// </summary>
+        private int CountRootLayerSets()
+        {
+            var count = 0;
+            for (var i = 0; i < _layerSets.Count; i++)
+            {
+                if (_layerSets[i].ParentSet == null)
+                    count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Число слоёв без родительского набора.
+        /// </summary>
+        private int CountOrphanLayers()
+        {
+            var count = 0;
+            for (var i = 0; i < _layers.Count; i++)
+            {
+                if (_layers[i].ParentSet == null)
+                    count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Корневой набор слоёв по порядковому индексу среди корневых.
+        /// </summary>
+        private MapLayerSet GetRootLayerSetAt(int index)
+        {
+            var seen = 0;
+            for (var i = 0; i < _layerSets.Count; i++)
+            {
+                if (_layerSets[i].ParentSet != null)
+                    continue;
+                if (seen == index)
+                    return _layerSets[i];
+                seen++;
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        /// <summary>
+        /// Слой без родителя по порядковому индексу среди сирот.
+        /// </summary>
+        private MapLayer GetOrphanLayerAt(int index)
+        {
+            var seen = 0;
+            for (var i = 0; i < _layers.Count; i++)
+            {
+                if (_layers[i].ParentSet != null)
+                    continue;
+                if (seen == index)
+                    return _layers[i];
+                seen++;
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(index));
         }
         #endregion
 

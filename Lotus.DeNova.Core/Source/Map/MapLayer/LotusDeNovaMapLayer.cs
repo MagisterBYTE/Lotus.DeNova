@@ -60,6 +60,35 @@ namespace Lotus.DeNova.Map
         }
 
         /// <summary>
+        /// Вставить объект в слой по индексу.
+        /// </summary>
+        /// <param name="index">Индекс вставки.</param>
+        /// <param name="mapObject">Объект карты.</param>
+        public void Insert(int index, MapObject mapObject)
+        {
+            ArgumentNullException.ThrowIfNull(mapObject);
+            if (_objects.Contains(mapObject))
+            {
+                if (!ReferenceEquals(mapObject.Layer, this))
+                    mapObject.Layer = this;
+                return;
+            }
+
+            if (index < 0)
+                index = 0;
+            if (index > _objects.Count)
+                index = _objects.Count;
+
+            _objects.Insert(index, mapObject);
+            mapObject.Layer = this;
+            for (var i = 0; i < _objects.Count; i++)
+                _objects[i].Order = i * 10;
+
+            OnPropertyChanged(nameof(Objects));
+            OnPropertyChanged(nameof(ObjectCount));
+        }
+
+        /// <summary>
         /// Удалить объект из слоя.
         /// </summary>
         /// <param name="mapObject">Объект карты.</param>
